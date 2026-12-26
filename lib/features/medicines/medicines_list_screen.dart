@@ -37,6 +37,18 @@ class _MedicinesListScreenState extends State<MedicinesListScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My Medicines'),
+          actions: [
+            IconButton(
+              tooltip: 'Prescriptions',
+              icon: const Icon(Icons.description_outlined),
+              onPressed: () => context.push(AppRoutes.prescriptions),
+            ),
+            IconButton(
+              tooltip: 'Stock & expiry',
+              icon: const Icon(Icons.inventory_2_outlined),
+              onPressed: () => context.push(AppRoutes.stockAlerts),
+            ),
+          ],
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,

@@ -13,6 +13,7 @@ import '../../models/dose_occurrence.dart';
 import '../../models/medicine.dart';
 import '../../providers/medicine_provider.dart';
 import '../../providers/today_provider.dart';
+import '../stock/stock_editor_sheet.dart';
 
 /// Displays complete details, active reminders, stock, and safe delete options.
 class MedicineDetailScreen extends StatelessWidget {
@@ -252,7 +253,24 @@ class MedicineDetailScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Stock', style: theme.textTheme.titleMedium),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Stock',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => showStockEditorSheet(
+                            context,
+                            medicine: medicine,
+                            existingStock: stock,
+                          ),
+                          child: const Text('Refill / Edit'),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
                       spacing: AppSpacing.sm,

@@ -4,14 +4,20 @@ import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/reset_password_screen.dart';
 import '../../features/auth/signup_screen.dart';
+import '../../features/calendar/calendar_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/medicines/medicine_detail_screen.dart';
 import '../../features/medicines/medicine_form_screen.dart';
 import '../../features/medicines/medicines_list_screen.dart';
+import '../../features/prescriptions/prescription_detail_screen.dart';
+import '../../features/prescriptions/prescription_upload_screen.dart';
+import '../../features/prescriptions/prescriptions_list_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/notification_help_screen.dart';
 import '../../features/profile/profile_screen.dart';
+import '../../features/reports/reports_screen.dart';
 import '../../features/shell/app_shell.dart';
+import '../../features/stock/stock_alerts_screen.dart';
 import '../../providers/auth_provider.dart';
 import '../config/env.dart';
 import '../widgets/missing_config_screen.dart';
@@ -26,12 +32,18 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String medicines = '/medicines';
   static const String addMedicine = '/medicines/add';
+  static const String calendar = '/calendar';
+  static const String reports = '/reports';
+  static const String prescriptions = '/prescriptions';
+  static const String uploadPrescription = '/prescriptions/upload';
+  static const String stockAlerts = '/stock';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
   static const String notificationHelp = '/profile/notifications';
 
   static String medicineDetail(String id) => '/medicines/$id';
   static String editMedicine(String id) => '/medicines/$id/edit';
+  static String prescriptionDetail(String id) => '/prescriptions/$id';
 }
 
 /// Builds the application router once outside widget `build` methods.
@@ -118,6 +130,22 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: AppRoutes.calendar,
+                builder: (context, state) => const CalendarScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.reports,
+                builder: (context, state) => const ReportsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: AppRoutes.profile,
                 builder: (context, state) => const ProfileScreen(),
               ),
@@ -127,7 +155,16 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
       ),
       GoRoute(
         path: AppRoutes.addMedicine,
-        builder: (context, state) => const MedicineFormScreen(),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is Map<String, String?>) {
+            return MedicineFormScreen(
+              prescriptionId: extra['prescriptionId'],
+              prescriptionImageUrl: extra['prescriptionImageUrl'],
+            );
+          }
+          return const MedicineFormScreen();
+        },
       ),
       GoRoute(
         path: '/medicines/:id',
@@ -138,6 +175,24 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
         path: '/medicines/:id/edit',
         builder: (context, state) =>
             MedicineFormScreen(medicineId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.prescriptions,
+        builder: (context, state) => const PrescriptionsListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.uploadPrescription,
+        builder: (context, state) => const PrescriptionUploadScreen(),
+      ),
+      GoRoute(
+        path: '/prescriptions/:id',
+        builder: (context, state) => PrescriptionDetailScreen(
+          prescriptionId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.stockAlerts,
+        builder: (context, state) => const StockAlertsScreen(),
       ),
       GoRoute(
         path: AppRoutes.editProfile,

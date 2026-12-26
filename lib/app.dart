@@ -7,9 +7,12 @@ import 'core/config/env.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/history_provider.dart';
 import 'providers/medicine_provider.dart';
+import 'providers/prescription_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/stock_provider.dart';
 import 'providers/today_provider.dart';
 import 'services/dose_sync_service.dart';
 import 'services/notification_background.dart';
@@ -26,6 +29,9 @@ class DoseMateApp extends StatefulWidget {
     this.medicineProvider,
     this.settingsProvider,
     this.todayProvider,
+    this.prescriptionProvider,
+    this.stockProvider,
+    this.historyProvider,
     this.syncService,
     this.notificationService,
     this.initialNotificationPayload,
@@ -37,6 +43,9 @@ class DoseMateApp extends StatefulWidget {
   final MedicineProvider? medicineProvider;
   final SettingsProvider? settingsProvider;
   final TodayProvider? todayProvider;
+  final PrescriptionProvider? prescriptionProvider;
+  final StockProvider? stockProvider;
+  final HistoryProvider? historyProvider;
   final DoseSyncService? syncService;
   final NotificationService? notificationService;
   final String? initialNotificationPayload;
@@ -127,10 +136,13 @@ class DoseMateAppState extends State<DoseMateApp> with WidgetsBindingObserver {
     if (currentUserId == null) {
       widget.profileProvider?.clear();
       widget.medicineProvider?.clear();
+      widget.prescriptionProvider?.clear();
+      widget.historyProvider?.clear();
       widget.todayProvider?.clearOnLogout();
     } else {
       widget.profileProvider?.loadProfile();
       widget.medicineProvider?.loadAll();
+      widget.prescriptionProvider?.loadAll();
       widget.todayProvider?.loadForUser(currentUserId);
     }
   }
@@ -168,6 +180,18 @@ class DoseMateAppState extends State<DoseMateApp> with WidgetsBindingObserver {
         if (widget.todayProvider != null)
           ChangeNotifierProvider<TodayProvider>.value(
             value: widget.todayProvider!,
+          ),
+        if (widget.prescriptionProvider != null)
+          ChangeNotifierProvider<PrescriptionProvider>.value(
+            value: widget.prescriptionProvider!,
+          ),
+        if (widget.stockProvider != null)
+          ChangeNotifierProvider<StockProvider>.value(
+            value: widget.stockProvider!,
+          ),
+        if (widget.historyProvider != null)
+          ChangeNotifierProvider<HistoryProvider>.value(
+            value: widget.historyProvider!,
           ),
         if (widget.settingsProvider != null)
           ChangeNotifierProvider<SettingsProvider>.value(

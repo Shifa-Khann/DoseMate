@@ -145,7 +145,7 @@ class HomeScreen extends StatelessWidget {
                     message:
                         '${lowStock.length} medicine(s) are low or out of stock.',
                     actionLabel: 'View',
-                    onAction: () => context.go(AppRoutes.medicines),
+                    onAction: () => context.push(AppRoutes.stockAlerts),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
@@ -157,7 +157,7 @@ class HomeScreen extends StatelessWidget {
                     message:
                         '${expiring.length} medicine(s) are expired or expiring within 30 days.',
                     actionLabel: 'View',
-                    onAction: () => context.go(AppRoutes.medicines),
+                    onAction: () => context.push(AppRoutes.stockAlerts),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],

@@ -12,6 +12,7 @@ import '../../core/widgets/signed_image.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/stock_provider.dart';
 import '../../providers/today_provider.dart';
 
 /// Shows the user's account details, theme setting, and sign-out action.
@@ -20,6 +21,8 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final today = context.read<TodayProvider?>();
+    final stock = context.read<StockProvider?>();
+    final auth = context.read<AuthProvider>();
     var warning = 'Are you sure you want to sign out of DoseMate?';
     if (today != null && today.pendingSyncCount > 0) {
       final remaining = await today.tryFlushBeforeLogout();
@@ -41,8 +44,9 @@ class ProfileScreen extends StatelessWidget {
     );
     if (!confirmed || !context.mounted) return;
     await today?.clearOnLogout();
+    await stock?.clearAlertsOnLogout();
     if (!context.mounted) return;
-    await context.read<AuthProvider>().signOut();
+    await auth.signOut();
   }
 
   @override
@@ -165,14 +169,38 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.notifications_outlined),
-                    title: const Text('Notification help'),
-                    subtitle: const Text(
-                      'Permissions, test reminder, and battery tips',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(AppRoutes.notificationHelp),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: const Text('Prescriptions'),
+                        subtitle: const Text(
+                          'View uploaded prescriptions and add medicines',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.prescriptions),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.inventory_2_outlined),
+                        title: const Text('Stock & expiry'),
+                        subtitle: const Text(
+                          'Refill quantities and check expiring medicines',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.stockAlerts),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.notifications_outlined),
+                        title: const Text('Notification help'),
+                        subtitle: const Text(
+                          'Permissions, test reminder, and battery tips',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.notificationHelp),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),

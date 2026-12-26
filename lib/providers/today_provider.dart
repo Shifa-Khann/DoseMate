@@ -18,6 +18,7 @@ import '../services/local_cache_service.dart';
 import '../services/notification_service.dart';
 import '../services/pending_dose_store.dart';
 import '../services/reminder_scheduler.dart';
+import '../services/stock_alert_service.dart';
 
 /// Drives the Home dashboard, offline cache, offline dose queue, notification
 /// permission banners, and reminder schedule rebuilds.
@@ -32,6 +33,7 @@ class TodayProvider extends ChangeNotifier {
     required this._syncService,
     required this._notificationService,
     required this._scheduler,
+    this._stockAlertService,
     this._calculator = const DoseCalculator(),
   }) : _medicineRepo = medicineRepository,
        _reminderRepo = reminderRepository,
@@ -47,6 +49,7 @@ class TodayProvider extends ChangeNotifier {
   final DoseSyncService _syncService;
   final NotificationService _notificationService;
   final ReminderScheduler _scheduler;
+  final StockAlertService? _stockAlertService;
   final DoseCalculator _calculator;
 
   String? _userId;
@@ -192,6 +195,7 @@ class TodayProvider extends ChangeNotifier {
     }
 
     await rebuildSchedule();
+    await _evaluateStockAlerts();
   }
 
   Future<void> refresh({bool rebuild = true}) async {
@@ -283,6 +287,7 @@ class TodayProvider extends ChangeNotifier {
 
     notifyListeners();
     await rebuildSchedule();
+    await _evaluateStockAlerts();
   }
 
   /// Undoes a taken/skipped confirmation and restores stock.
@@ -358,6 +363,15 @@ class TodayProvider extends ChangeNotifier {
         _logs.where((l) => l.occurrenceKey != log.occurrenceKey).toList()
           ..add(log);
     _logs = next;
+  }
+
+  Future<void> _evaluateStockAlerts() async {
+    final service = _stockAlertService;
+    if (service == null || _userId == null) return;
+    await service.checkAndNotify(
+      medicines: _medicines,
+      stockByMedicine: _stock,
+    );
   }
 
   Future<void> _refreshStockBestEffort() async {

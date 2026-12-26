@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/signed_image.dart';
 import '../../models/medicine.dart';
 import '../../models/reminder.dart';
 import '../../providers/medicine_provider.dart';
@@ -21,9 +22,16 @@ import 'widgets/schedule_editor_widget.dart';
 
 /// Add or edit medicine course, schedule, optional photo, and optional stock.
 class MedicineFormScreen extends StatefulWidget {
-  const MedicineFormScreen({super.key, this.medicineId});
+  const MedicineFormScreen({
+    super.key,
+    this.medicineId,
+    this.prescriptionId,
+    this.prescriptionImageUrl,
+  });
 
   final String? medicineId;
+  final String? prescriptionId;
+  final String? prescriptionImageUrl;
 
   bool get isEditing => medicineId != null;
 
@@ -211,7 +219,7 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
         endDate: _isOngoing ? null : _endDate,
         instructions: _instructionsController.text,
         doctorName: _doctorController.text,
-        prescriptionId: _existing?.prescriptionId,
+        prescriptionId: _existing?.prescriptionId ?? widget.prescriptionId,
         reminders: _reminders,
         trackStock: _trackStock,
         stockQuantity: double.tryParse(_stockQtyController.text.trim()) ?? 0,
@@ -263,6 +271,33 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.prescriptionImageUrl != null &&
+                    widget.prescriptionImageUrl!.isNotEmpty) ...[
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ExpansionTile(
+                      initiallyExpanded: true,
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('Prescription reference'),
+                      children: [
+                        SizedBox(
+                          height: 200,
+                          width: double.infinity,
+                          child: InteractiveViewer(
+                            minScale: 1,
+                            maxScale: 4,
+                            child: SignedImage(
+                              signedUrl: widget.prescriptionImageUrl,
+                              fit: BoxFit.contain,
+                              fallbackIcon: Icons.description_outlined,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,

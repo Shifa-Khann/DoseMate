@@ -2,6 +2,7 @@ import 'package:dose_mate/models/dose_log.dart';
 import 'package:dose_mate/models/dose_occurrence.dart';
 import 'package:dose_mate/models/medicine.dart';
 import 'package:dose_mate/models/medicine_stock.dart';
+import 'package:dose_mate/models/prescription.dart';
 import 'package:dose_mate/models/profile.dart';
 import 'package:dose_mate/models/reminder.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +145,22 @@ void main() {
 
       expect(pending.storageKey, 'pending_dose_r1_2026-12-26');
       expect(pending.toJson()['status'], 'skipped');
+    });
+  });
+
+  group('Prescription', () {
+    test('round-trips JSON and supports copyWith', () {
+      final p = Prescription.fromJson({
+        'id': 'p1',
+        'user_id': 'u1',
+        'image_path': 'u1/rx.jpg',
+        'prescription_date': '2026-12-20',
+        'doctor_name': 'Dr. Sara',
+        'doctor_details': 'City Clinic',
+        'notes': 'Take after meals',
+      });
+      expect(p.toJson()['prescription_date'], '2026-12-20');
+      expect(p.copyWith(clearNotes: true).notes, isNull);
     });
   });
 }

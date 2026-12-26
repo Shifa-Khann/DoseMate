@@ -4,13 +4,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/env.dart';
 import 'providers/auth_provider.dart';
+import 'providers/history_provider.dart';
 import 'providers/medicine_provider.dart';
+import 'providers/prescription_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/stock_provider.dart';
 import 'providers/today_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/dose_repository.dart';
 import 'repositories/medicine_repository.dart';
+import 'repositories/prescription_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/reminder_repository.dart';
 import 'repositories/stock_repository.dart';
@@ -20,6 +24,7 @@ import 'services/notification_service.dart';
 import 'services/pending_dose_store.dart';
 import 'services/reminder_scheduler.dart';
 import 'services/settings_storage_service.dart';
+import 'services/stock_alert_service.dart';
 import 'services/storage_service.dart';
 
 Future<void> main() async {
@@ -54,6 +59,7 @@ Future<void> main() async {
   final reminderRepository = ReminderRepository(client);
   final stockRepository = StockRepository(client);
   final doseRepository = DoseRepository(client);
+  final prescriptionRepository = PrescriptionRepository(client, storageService);
   final medicineRepository = MedicineRepository(
     client,
     reminderRepository,
@@ -63,6 +69,7 @@ Future<void> main() async {
 
   final syncService = DoseSyncService(doseRepository, pendingStore);
   final scheduler = ReminderScheduler(notificationService, pendingStore);
+  final stockAlertService = StockAlertService(notificationService);
 
   final authProvider = AuthProvider(authRepository);
   final profileProvider = ProfileProvider(profileRepository, storageService);
@@ -71,6 +78,17 @@ Future<void> main() async {
     reminderRepository,
     stockRepository,
     storageService,
+  );
+  final prescriptionProvider = PrescriptionProvider(
+    prescriptionRepository,
+    storageService,
+  );
+  final stockProvider = StockProvider(stockRepository, stockAlertService);
+  final historyProvider = HistoryProvider(
+    medicineRepository: medicineRepository,
+    reminderRepository: reminderRepository,
+    doseRepository: doseRepository,
+    pendingStore: pendingStore,
   );
   final todayProvider = TodayProvider(
     medicineRepository: medicineRepository,
@@ -82,6 +100,7 @@ Future<void> main() async {
     syncService: syncService,
     notificationService: notificationService,
     scheduler: scheduler,
+    stockAlertService: stockAlertService,
   );
   final settingsProvider = SettingsProvider(settingsStorage);
   await settingsProvider.load();
@@ -94,6 +113,9 @@ Future<void> main() async {
       profileProvider: profileProvider,
       medicineProvider: medicineProvider,
       todayProvider: todayProvider,
+      prescriptionProvider: prescriptionProvider,
+      stockProvider: stockProvider,
+      historyProvider: historyProvider,
       syncService: syncService,
       notificationService: notificationService,
       settingsProvider: settingsProvider,
