@@ -43,6 +43,10 @@
 	<string>DoseMate uses the camera to capture medicine and profile photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>DoseMate accesses your photo library to attach medicine and profile photos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>DoseMate uses the microphone for optional voice commands.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>DoseMate uses speech recognition to understand your voice commands.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

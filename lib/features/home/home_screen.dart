@@ -12,6 +12,7 @@ import '../../core/widgets/loading_view.dart';
 import '../../models/dose_log.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/today_provider.dart';
+import '../ai/voice_sheet.dart';
 import 'widgets/dose_tile.dart';
 import 'widgets/progress_card.dart';
 
@@ -62,6 +63,11 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('DoseMate'),
         actions: [
+          IconButton(
+            tooltip: 'Voice command',
+            icon: const Icon(Icons.mic_outlined),
+            onPressed: () => showVoiceCommandSheet(context),
+          ),
           IconButton(
             tooltip: 'AI Assistant',
             icon: const Icon(Icons.auto_awesome_outlined),

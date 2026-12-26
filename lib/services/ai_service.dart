@@ -5,7 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/errors/app_failure.dart';
 import '../core/errors/supabase_error_mapper.dart';
+import '../models/ai_extras.dart';
 import '../models/chat_message.dart';
+import '../models/interaction_result.dart';
+import '../models/medicine.dart';
 import '../models/scan_result.dart';
 
 /// Response returned by the `ai-assistant` Edge Function.
@@ -95,6 +98,64 @@ class AiService {
       );
     }
     return summary.trim();
+  }
+
+  Future<InteractionResult> checkInteractions(List<Medicine> medicines) async {
+    final data = await _invoke('check-interactions', {
+      'medicines': medicines
+          .map(
+            (m) => {
+              'name': m.name,
+              if (m.genericName != null && m.genericName!.trim().isNotEmpty)
+                'generic_name': m.genericName!.trim(),
+            },
+          )
+          .toList(),
+    });
+    return InteractionResult.fromJson(data);
+  }
+
+  Future<ScheduleSuggestionResult> suggestSchedule({
+    required String dailyRoutine,
+    required String frequency,
+    required int doseCount,
+    String? instructions,
+  }) async {
+    final data = await _invoke('suggest-schedule', {
+      'daily_routine': dailyRoutine,
+      'frequency': frequency,
+      'dose_count': doseCount,
+      if (instructions != null && instructions.trim().isNotEmpty)
+        'instructions': instructions.trim(),
+    });
+    final validated = ScheduleSuggestionResult.tryParseValidated(
+      data,
+      expectedCount: doseCount,
+    );
+    if (validated == null) {
+      throw const AppFailure(
+        'Could not generate a schedule matching your prescribed dose count.',
+        code: 'dose_count_mismatch',
+        isRetryable: true,
+      );
+    }
+    return validated;
+  }
+
+  Future<VoiceCommandResult> parseVoiceCommand(String transcript) async {
+    final data = await _invoke('voice-command', {'transcript': transcript});
+    return VoiceCommandResult.fromJson(data);
+  }
+
+  Future<PackageRecognitionResult> recognizePackage({
+    required Uint8List imageBytes,
+    String mimeType = 'image/jpeg',
+  }) async {
+    final data = await _invoke('recognize-medicine', {
+      'image_base64': base64Encode(imageBytes),
+      'mime_type': mimeType,
+    });
+    return PackageRecognitionResult.fromJson(data);
   }
 
   Future<Map<String, dynamic>> _invoke(

@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../models/medicine.dart';
 import '../../../models/reminder.dart';
+import '../../ai/schedule_suggestion_sheet.dart';
 
 /// Editable list of reminder times with frequency and dose quantity controls.
 ///
@@ -14,11 +15,13 @@ class ScheduleEditorWidget extends StatelessWidget {
     required this.drafts,
     required this.medicineType,
     required this.onChanged,
+    this.instructions,
   });
 
   final List<ReminderDraft> drafts;
   final MedicineType medicineType;
   final ValueChanged<List<ReminderDraft>> onChanged;
+  final String? instructions;
 
   static const _dayLabels = [
     (1, 'Mon'),
@@ -106,6 +109,24 @@ class ScheduleEditorWidget extends StatelessWidget {
     onChanged(next);
   }
 
+  Future<void> _suggestTimes(BuildContext context) async {
+    if (drafts.isEmpty) return;
+    final frequency = drafts.first.frequency.dbValue;
+    final suggested = await showScheduleSuggestionSheet(
+      context,
+      frequency: frequency,
+      doseCount: drafts.length,
+      instructions: instructions,
+    );
+    if (suggested == null || suggested.length != drafts.length) return;
+    final next = <ReminderDraft>[];
+    for (var i = 0; i < drafts.length; i++) {
+      next.add(drafts[i].copyWith(reminderTime: suggested[i]));
+    }
+    next.sort((a, b) => a.reminderTime.compareTo(b.reminderTime));
+    onChanged(next);
+  }
+
   String _formatTime(TimeOfDay time) {
     final h = time.hour.toString().padLeft(2, '0');
     final m = time.minute.toString().padLeft(2, '0');
@@ -127,6 +148,12 @@ class ScheduleEditorWidget extends StatelessWidget {
                 style: theme.textTheme.titleMedium,
               ),
             ),
+            if (drafts.isNotEmpty)
+              IconButton(
+                tooltip: 'Suggest times with AI',
+                icon: const Icon(Icons.auto_awesome_outlined),
+                onPressed: () => _suggestTimes(context),
+              ),
             OutlinedButton.icon(
               onPressed: () => _addTime(context),
               icon: const Icon(Icons.add_alarm),

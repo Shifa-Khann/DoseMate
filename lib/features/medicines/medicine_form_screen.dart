@@ -402,6 +402,7 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
                 ScheduleEditorWidget(
                   drafts: _reminders,
                   medicineType: _type,
+                  instructions: _instructionsController.text,
                   onChanged: (next) => setState(() {
                     _reminders = next;
                     _isDirty = true;

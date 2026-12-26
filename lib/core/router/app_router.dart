@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/ai/ai_assistant_screen.dart';
+import '../../features/ai/interactions_screen.dart';
+import '../../features/ai/package_scan_screen.dart';
 import '../../features/ai/prescription_scan_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
@@ -42,6 +44,8 @@ abstract final class AppRoutes {
   static const String stockAlerts = '/stock';
   static const String aiAssistant = '/ai';
   static const String scanPrescription = '/ai/scan-prescription';
+  static const String interactions = '/ai/interactions';
+  static const String packageScan = '/ai/package-scan';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
   static const String notificationHelp = '/profile/notifications';
@@ -207,6 +211,14 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
       GoRoute(
         path: AppRoutes.scanPrescription,
         builder: (context, state) => const PrescriptionScanScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.interactions,
+        builder: (context, state) => const InteractionsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.packageScan,
+        builder: (context, state) => const PackageScanScreen(),
       ),
       GoRoute(
         path: AppRoutes.editProfile,

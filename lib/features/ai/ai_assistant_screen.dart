@@ -13,6 +13,7 @@ import '../../providers/ai_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/medicine_provider.dart';
 import 'ai_consent_screen.dart';
+import 'voice_sheet.dart';
 import 'weekly_summary_sheet.dart';
 
 /// AI medicine assistant chat with openFDA sources, history, and links to
@@ -100,6 +101,24 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   avatar: const Icon(Icons.document_scanner_outlined, size: 18),
                   label: const Text('Scan prescription'),
                   onPressed: () => context.push(AppRoutes.scanPrescription),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.compare_arrows, size: 18),
+                  label: const Text('Interactions'),
+                  onPressed: () => context.push(AppRoutes.interactions),
+                ),
+                ActionChip(
+                  avatar: const Icon(
+                    Icons.medication_liquid_outlined,
+                    size: 18,
+                  ),
+                  label: const Text('Read package'),
+                  onPressed: () => context.push(AppRoutes.packageScan),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.mic_outlined, size: 18),
+                  label: const Text('Voice'),
+                  onPressed: () => showVoiceCommandSheet(context),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.summarize_outlined, size: 18),
