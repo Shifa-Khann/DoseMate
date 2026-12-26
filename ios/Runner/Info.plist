@@ -39,6 +39,10 @@
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>DoseMate uses the camera to capture medicine and profile photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>DoseMate accesses your photo library to attach medicine and profile photos.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

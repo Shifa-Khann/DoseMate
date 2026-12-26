@@ -1,0 +1,168 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/router/app_router.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/error_view.dart';
+import '../../core/widgets/loading_view.dart';
+import '../../core/widgets/signed_image.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/profile_provider.dart';
+import '../../providers/settings_provider.dart';
+
+/// Shows the user's account details, theme setting, and sign-out action.
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Sign out',
+      message: 'Are you sure you want to sign out of DoseMate?',
+      confirmLabel: 'Sign out',
+      isDestructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    await context.read<AuthProvider>().signOut();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final auth = context.watch<AuthProvider>();
+    final profileProvider = context.watch<ProfileProvider>();
+    final settings = context.watch<SettingsProvider>();
+    final profile = profileProvider.profile;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: Builder(
+        builder: (context) {
+          if (profileProvider.isLoading && profile == null) {
+            return const LoadingView(message: 'Loading profile...');
+          }
+          if (profileProvider.error != null && profile == null) {
+            return ErrorView(
+              message: profileProvider.error!.message,
+              onRetry: profileProvider.loadProfile,
+            );
+          }
+
+          final displayName = (profile?.name.trim().isNotEmpty ?? false)
+              ? profile!.name
+              : 'DoseMate User';
+          final age = profile?.age();
+
+          return RefreshIndicator(
+            onRefresh: profileProvider.loadProfile,
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      children: [
+                        ClipOval(
+                          child: SignedImage(
+                            signedUrl: profileProvider.signedAvatarUrl,
+                            width: 88,
+                            height: 88,
+                            fallbackIcon: Icons.person_outline,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          displayName,
+                          style: theme.textTheme.headlineSmall,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (auth.email != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            auth.email!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                        if (profile?.dateOfBirth != null) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Born ${AppDateUtils.formatShortDate(profile!.dateOfBirth!)}'
+                            '${age == null ? '' : ' • Age $age'}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.md),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push(AppRoutes.editProfile),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Edit profile'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Appearance', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: AppSpacing.sm),
+                        SegmentedButton<ThemeMode>(
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: Icon(Icons.brightness_auto_outlined),
+                              label: Text('Auto'),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: Icon(Icons.light_mode_outlined),
+                              label: Text('Light'),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_outlined),
+                              label: Text('Dark'),
+                            ),
+                          ],
+                          selected: {settings.themeMode},
+                          onSelectionChanged: (selection) {
+                            settings.setThemeMode(selection.first);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                OutlinedButton.icon(
+                  onPressed: auth.isBusy
+                      ? null
+                      : () => _confirmSignOut(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
