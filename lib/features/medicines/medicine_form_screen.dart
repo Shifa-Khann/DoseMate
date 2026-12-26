@@ -13,6 +13,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../models/medicine.dart';
 import '../../models/reminder.dart';
 import '../../providers/medicine_provider.dart';
+import '../../providers/today_provider.dart';
 import '../../repositories/medicine_repository.dart';
 import 'widgets/medicine_photo_section.dart';
 import 'widgets/medicine_stock_section.dart';
@@ -220,6 +221,8 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
     );
     if (!mounted) return;
     if (saved != null) {
+      await context.read<TodayProvider?>()?.refresh();
+      if (!mounted) return;
       _allowPop = true;
       _showSnack(widget.isEditing ? 'Medicine updated.' : 'Medicine added.');
       context.go(AppRoutes.medicines);

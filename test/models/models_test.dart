@@ -1,3 +1,5 @@
+import 'package:dose_mate/models/dose_log.dart';
+import 'package:dose_mate/models/dose_occurrence.dart';
 import 'package:dose_mate/models/medicine.dart';
 import 'package:dose_mate/models/medicine_stock.dart';
 import 'package:dose_mate/models/profile.dart';
@@ -113,6 +115,35 @@ void main() {
       expect(stock.isExpiringWithin(7, now: DateTime(2026, 12, 25)), isTrue);
       expect(stock.isExpired(now: DateTime(2026, 12, 31)), isTrue);
       expect(stock.copyWith(quantity: 0).isOutOfStock, isTrue);
+    });
+  });
+
+  group('DoseLog & PendingDoseAction', () {
+    test('round-trips DoseLog and PendingDoseAction JSON', () {
+      final log = DoseLog.fromJson({
+        'id': 'l1',
+        'user_id': 'u1',
+        'reminder_id': 'r1',
+        'scheduled_date': '2026-12-26',
+        'scheduled_at': '2026-12-26T08:00:00.000Z',
+        'status': 'taken',
+        'taken_at': '2026-12-26T08:05:00.000Z',
+        'stock_deducted': 1,
+      });
+
+      expect(log.occurrenceKey, 'r1|2026-12-26');
+      expect(log.toJson()['status'], 'taken');
+
+      final pending = PendingDoseAction.fromJson({
+        'reminder_id': 'r1',
+        'scheduled_date': '2026-12-26',
+        'scheduled_at': '2026-12-26T08:00:00.000Z',
+        'status': 'skipped',
+        'acted_at': '2026-12-26T08:05:00.000Z',
+      });
+
+      expect(pending.storageKey, 'pending_dose_r1_2026-12-26');
+      expect(pending.toJson()['status'], 'skipped');
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -9,8 +10,13 @@ import 'providers/auth_provider.dart';
 import 'providers/medicine_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/today_provider.dart';
+import 'services/dose_sync_service.dart';
+import 'services/notification_background.dart';
+import 'services/notification_payload.dart';
+import 'services/notification_service.dart';
 
-/// Root widget configuring Material 3 themes, providers, and router.
+/// Root widget configuring Material 3 themes, providers, lifecycle, and router.
 class DoseMateApp extends StatefulWidget {
   const DoseMateApp({
     super.key,
@@ -19,6 +25,10 @@ class DoseMateApp extends StatefulWidget {
     this.profileProvider,
     this.medicineProvider,
     this.settingsProvider,
+    this.todayProvider,
+    this.syncService,
+    this.notificationService,
+    this.initialNotificationPayload,
   });
 
   final AppEnv env;
@@ -26,24 +36,85 @@ class DoseMateApp extends StatefulWidget {
   final ProfileProvider? profileProvider;
   final MedicineProvider? medicineProvider;
   final SettingsProvider? settingsProvider;
+  final TodayProvider? todayProvider;
+  final DoseSyncService? syncService;
+  final NotificationService? notificationService;
+  final String? initialNotificationPayload;
 
   @override
-  State<DoseMateApp> createState() => _DoseMateAppState();
+  State<DoseMateApp> createState() => DoseMateAppState();
 }
 
-class _DoseMateAppState extends State<DoseMateApp> {
+class DoseMateAppState extends State<DoseMateApp> with WidgetsBindingObserver {
   late final GoRouter _router;
   String? _loadedUserId;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _router = createAppRouter(
       env: widget.env,
       authProvider: widget.authProvider,
     );
+    widget.todayProvider?.attachStockChangeCallback(() {
+      widget.medicineProvider?.loadAll();
+    });
+    widget.syncService?.startListening(
+      onSynced: (_) {
+        widget.todayProvider?.refresh(rebuild: false);
+        widget.medicineProvider?.loadAll();
+      },
+    );
     widget.authProvider?.addListener(_onAuthChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onAuthChanged());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onAuthChanged();
+      if (widget.initialNotificationPayload != null) {
+        handleNotificationPayload(widget.initialNotificationPayload);
+      }
+    });
+  }
+
+  /// Handles tapping a notification body or action from the foreground/launch.
+  Future<void> handleNotificationResponse(NotificationResponse response) async {
+    final actionId = response.actionId;
+    if (actionId == NotificationActionIds.taken ||
+        actionId == NotificationActionIds.skip ||
+        actionId == NotificationActionIds.snooze) {
+      await notificationTapBackground(response);
+      await widget.todayProvider?.syncPendingAndRefresh();
+      return;
+    }
+    handleNotificationPayload(response.payload);
+  }
+
+  void handleNotificationPayload(String? rawPayload) {
+    final payload = DoseNotificationPayload.tryDecode(rawPayload);
+    if (payload == null) return;
+    widget.todayProvider?.highlightOccurrence(payload.occurrenceKey);
+    if (widget.authProvider?.isAuthenticated ?? false) {
+      _router.go(AppRoutes.home);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _onAppResumed();
+  }
+
+  Future<void> _onAppResumed() async {
+    final today = widget.todayProvider;
+    if (today == null || !(widget.authProvider?.isAuthenticated ?? false)) {
+      return;
+    }
+    await today.refreshPermissionStatus();
+    final tzChanged =
+        await widget.notificationService?.refreshTimezone() ?? false;
+    await today.syncPendingAndRefresh();
+    if (tzChanged) {
+      await today.rebuildSchedule();
+    }
   }
 
   void _onAuthChanged() {
@@ -56,15 +127,19 @@ class _DoseMateAppState extends State<DoseMateApp> {
     if (currentUserId == null) {
       widget.profileProvider?.clear();
       widget.medicineProvider?.clear();
+      widget.todayProvider?.clearOnLogout();
     } else {
       widget.profileProvider?.loadProfile();
       widget.medicineProvider?.loadAll();
+      widget.todayProvider?.loadForUser(currentUserId);
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.authProvider?.removeListener(_onAuthChanged);
+    widget.syncService?.dispose();
     _router.dispose();
     super.dispose();
   }
@@ -89,6 +164,10 @@ class _DoseMateAppState extends State<DoseMateApp> {
         if (widget.medicineProvider != null)
           ChangeNotifierProvider<MedicineProvider>.value(
             value: widget.medicineProvider!,
+          ),
+        if (widget.todayProvider != null)
+          ChangeNotifierProvider<TodayProvider>.value(
+            value: widget.todayProvider!,
           ),
         if (widget.settingsProvider != null)
           ChangeNotifierProvider<SettingsProvider>.value(

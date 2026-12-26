@@ -9,8 +9,10 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/signed_image.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../models/dose_occurrence.dart';
 import '../../models/medicine.dart';
 import '../../providers/medicine_provider.dart';
+import '../../providers/today_provider.dart';
 
 /// Displays complete details, active reminders, stock, and safe delete options.
 class MedicineDetailScreen extends StatelessWidget {
@@ -31,6 +33,8 @@ class MedicineDetailScreen extends StatelessWidget {
       medicine.id,
     );
     if (!context.mounted) return;
+    if (ok) await context.read<TodayProvider?>()?.refresh();
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -47,6 +51,8 @@ class MedicineDetailScreen extends StatelessWidget {
     final ok = await context.read<MedicineProvider>().restoreMedicine(
       medicine.id,
     );
+    if (!context.mounted) return;
+    if (ok) await context.read<TodayProvider?>()?.refresh();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -78,6 +84,8 @@ class MedicineDetailScreen extends StatelessWidget {
     );
     if (!context.mounted) return;
     if (ok) {
+      await context.read<TodayProvider?>()?.refresh();
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Medicine deleted permanently.')),
       );
@@ -113,6 +121,12 @@ class MedicineDetailScreen extends StatelessWidget {
     final stock = provider.stockFor(medicine.id);
     final status = medicine.statusOn(DateTime.now());
     final imageUrl = provider.signedImageUrlFor(medicine.imagePath);
+    final history =
+        context.watch<TodayProvider?>()?.recentHistoryForMedicine(
+          medicine.id,
+          days: 14,
+        ) ??
+        const <DoseOccurrence>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -273,6 +287,48 @@ class MedicineDetailScreen extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Recent history (14 days)',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (history.isEmpty)
+                    const Text('No recorded or scheduled doses yet.')
+                  else
+                    for (final occ in history.take(10))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${AppDateUtils.formatShortDate(occ.scheduledDate)} • '
+                                '${AppDateUtils.formatDisplayTime(occ.scheduledAt)}',
+                              ),
+                            ),
+                            StatusChip(
+                              kind: switch (occ.status) {
+                                DoseStatus.taken => StatusKind.taken,
+                                DoseStatus.skipped => StatusKind.skipped,
+                                DoseStatus.missed => StatusKind.missed,
+                                DoseStatus.due => StatusKind.due,
+                                DoseStatus.upcoming => StatusKind.upcoming,
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           if (medicine.isArchived)
             FilledButton.icon(

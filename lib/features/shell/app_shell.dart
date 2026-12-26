@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 
 /// Main bottom-navigation shell.
 ///
-/// Phase 1A includes Medicines and Profile. Later phases add Home, Calendar,
-/// and Reports without introducing inactive buttons beforehand.
+/// Phase 1B includes Home, Medicines, and Profile. Phase 2 adds Calendar and
+/// Reports.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -23,6 +23,11 @@ class AppShell extends StatelessWidget {
           );
         },
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.today_outlined),
+            selectedIcon: Icon(Icons.today),
+            label: 'Home',
+          ),
           NavigationDestination(
             icon: Icon(Icons.medication_outlined),
             selectedIcon: Icon(Icons.medication),

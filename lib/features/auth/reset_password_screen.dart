@@ -40,7 +40,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Password updated successfully.')),
     );
-    context.go(AppRoutes.medicines);
+    context.go(AppRoutes.home);
   }
 
   @override
@@ -138,7 +138,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                               auth.clearRecovery();
                               context.go(
                                 auth.isAuthenticated
-                                    ? AppRoutes.medicines
+                                    ? AppRoutes.home
                                     : AppRoutes.login,
                               );
                             },

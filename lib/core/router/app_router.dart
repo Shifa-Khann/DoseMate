@@ -4,10 +4,12 @@ import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/reset_password_screen.dart';
 import '../../features/auth/signup_screen.dart';
+import '../../features/home/home_screen.dart';
 import '../../features/medicines/medicine_detail_screen.dart';
 import '../../features/medicines/medicine_form_screen.dart';
 import '../../features/medicines/medicines_list_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
+import '../../features/profile/notification_help_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../providers/auth_provider.dart';
@@ -21,10 +23,12 @@ abstract final class AppRoutes {
   static const String signup = '/signup';
   static const String forgotPassword = '/forgot-password';
   static const String resetPassword = '/reset-password';
+  static const String home = '/home';
   static const String medicines = '/medicines';
   static const String addMedicine = '/medicines/add';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
+  static const String notificationHelp = '/profile/notifications';
 
   static String medicineDetail(String id) => '/medicines/$id';
   static String editMedicine(String id) => '/medicines/$id/edit';
@@ -65,7 +69,7 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
           location == AppRoutes.resetPassword ||
           atSetup ||
           location == '/') {
-        return AppRoutes.medicines;
+        return AppRoutes.home;
       }
       return null;
     },
@@ -95,6 +99,14 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
         branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -130,6 +142,10 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
       GoRoute(
         path: AppRoutes.editProfile,
         builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationHelp,
+        builder: (context, state) => const NotificationHelpScreen(),
       ),
     ],
   );

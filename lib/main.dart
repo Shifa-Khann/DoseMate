@@ -7,11 +7,18 @@ import 'providers/auth_provider.dart';
 import 'providers/medicine_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/today_provider.dart';
 import 'repositories/auth_repository.dart';
+import 'repositories/dose_repository.dart';
 import 'repositories/medicine_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/reminder_repository.dart';
 import 'repositories/stock_repository.dart';
+import 'services/dose_sync_service.dart';
+import 'services/local_cache_service.dart';
+import 'services/notification_service.dart';
+import 'services/pending_dose_store.dart';
+import 'services/reminder_scheduler.dart';
 import 'services/settings_storage_service.dart';
 import 'services/storage_service.dart';
 
@@ -32,17 +39,30 @@ Future<void> main() async {
   final client = Supabase.instance.client;
   final storageService = StorageService(client);
   final settingsStorage = SettingsStorageService();
+  final cacheService = LocalCacheService();
+  final pendingStore = PendingDoseStore();
+  final notificationService = NotificationService();
+
+  final appKey = GlobalKey<DoseMateAppState>();
+  final launchPayload = await notificationService.initialize(
+    onResponse: (response) =>
+        appKey.currentState?.handleNotificationResponse(response),
+  );
 
   final authRepository = AuthRepository(client);
   final profileRepository = ProfileRepository(client, storageService);
   final reminderRepository = ReminderRepository(client);
   final stockRepository = StockRepository(client);
+  final doseRepository = DoseRepository(client);
   final medicineRepository = MedicineRepository(
     client,
     reminderRepository,
     stockRepository,
     storageService,
   );
+
+  final syncService = DoseSyncService(doseRepository, pendingStore);
+  final scheduler = ReminderScheduler(notificationService, pendingStore);
 
   final authProvider = AuthProvider(authRepository);
   final profileProvider = ProfileProvider(profileRepository, storageService);
@@ -52,16 +72,32 @@ Future<void> main() async {
     stockRepository,
     storageService,
   );
+  final todayProvider = TodayProvider(
+    medicineRepository: medicineRepository,
+    reminderRepository: reminderRepository,
+    stockRepository: stockRepository,
+    doseRepository: doseRepository,
+    cacheService: cacheService,
+    pendingStore: pendingStore,
+    syncService: syncService,
+    notificationService: notificationService,
+    scheduler: scheduler,
+  );
   final settingsProvider = SettingsProvider(settingsStorage);
   await settingsProvider.load();
 
   runApp(
     DoseMateApp(
+      key: appKey,
       env: env,
       authProvider: authProvider,
       profileProvider: profileProvider,
       medicineProvider: medicineProvider,
+      todayProvider: todayProvider,
+      syncService: syncService,
+      notificationService: notificationService,
       settingsProvider: settingsProvider,
+      initialNotificationPayload: launchPayload,
     ),
   );
 }
