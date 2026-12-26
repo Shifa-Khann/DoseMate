@@ -15,6 +15,7 @@ import '../../providers/today_provider.dart';
 import '../ai/voice_sheet.dart';
 import 'widgets/dose_tile.dart';
 import 'widgets/progress_card.dart';
+import 'widgets/week_strip_widget.dart';
 
 /// Main Home dashboard with greeting, progress, alerts, and today's doses.
 class HomeScreen extends StatelessWidget {
@@ -107,6 +108,11 @@ class HomeScreen extends StatelessWidget {
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                WeekStripWidget(
+                  today: AppDateUtils.dateOnly(now),
+                  onTapCalendar: () => context.go(AppRoutes.calendar),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (today.isOffline || today.pendingSyncCount > 0) ...[

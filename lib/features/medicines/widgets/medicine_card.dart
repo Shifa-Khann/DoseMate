@@ -89,6 +89,53 @@ class MedicineCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (stock != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Builder(
+                        builder: (context) {
+                          final maxQty = stock!.minQuantity > 0
+                              ? stock!.minQuantity * 4
+                              : 20.0;
+                          final ratio = (stock!.quantity / maxQty).clamp(
+                            0.0,
+                            1.0,
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Remaining',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontSize: 13,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${stock!.quantity} ${medicine.type.stockUnit}',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  value: ratio,
+                                  minHeight: 6,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                     if (stockChip != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       StatusChip(kind: stockChip),

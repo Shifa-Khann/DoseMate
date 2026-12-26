@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/adherence_summary.dart';
 
-/// Displays today's progress bar, completion percentage, and status counts.
+/// Displays today's animated adherence ring, progress, and status counts.
 class ProgressCard extends StatelessWidget {
   const ProgressCard({super.key, required this.summary});
 
@@ -26,29 +26,69 @@ class ProgressCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    summary.total == 0
-                        ? 'No doses scheduled today'
-                        : '${summary.taken} of ${summary.total} completed',
-                    style: theme.textTheme.titleLarge,
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: summary.total == 0 ? 0 : progress,
                   ),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) {
+                    return SizedBox(
+                      width: 78,
+                      height: 78,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 78,
+                            height: 78,
+                            child: CircularProgressIndicator(
+                              value: value,
+                              strokeWidth: 8,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor:
+                                  theme.colorScheme.surfaceContainerHighest,
+                            ),
+                          ),
+                          Text(
+                            percentText,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-                Text(
-                  percentText,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.primary,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        summary.total == 0
+                            ? 'No doses scheduled today'
+                            : '${summary.taken} of ${summary.total} completed',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        summary.total == 0
+                            ? 'Add a medicine to start tracking.'
+                            : summary.remaining == 0
+                            ? 'All doses for today are handled!'
+                            : '${summary.remaining} dose(s) remaining today',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: summary.total == 0 ? 0 : progress,
-                minHeight: 12,
-              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Wrap(

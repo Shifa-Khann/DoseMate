@@ -91,6 +91,11 @@ void main() {
         .thenAnswer((_) async {});
     when(() => today.undoDose(occ1)).thenAnswer((_) async => true);
 
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -100,6 +105,7 @@ void main() {
         child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('Amina'), findsOneWidget);
     expect(find.text('1 of 2 completed'), findsOneWidget);
@@ -107,14 +113,14 @@ void main() {
     expect(find.text('Paracetamol'), findsNWidgets(2));
 
     final takenButton = find.widgetWithText(FilledButton, 'Taken');
-    await tester.drag(find.byType(ListView), const Offset(0, -250));
+    await tester.ensureVisible(takenButton);
     await tester.pumpAndSettle();
     await tester.tap(takenButton);
     await tester.pump();
     verify(() => today.confirmDose(occ2, DoseLogStatus.taken)).called(1);
 
     final undoButton = find.widgetWithText(OutlinedButton, 'Undo');
-    await tester.drag(find.byType(ListView), const Offset(0, 250));
+    await tester.ensureVisible(undoButton);
     await tester.pumpAndSettle();
     await tester.tap(undoButton);
     await tester.pump();

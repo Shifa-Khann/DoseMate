@@ -161,17 +161,58 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 : ListView(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     children: [
-                      if (chat.messages.isEmpty)
+                      if (chat.messages.isEmpty) ...[
                         Card(
+                          color: theme.colorScheme.primaryContainer.withValues(
+                            alpha: 0.45,
+                          ),
                           child: Padding(
                             padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Text(
-                              'Ask about a medicine\'s general uses, side effects, or instructions. '
-                              'DoseMate checks official openFDA labels when available.',
-                              style: theme.textTheme.bodyLarge,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Hi, I\'m DoseMate AI',
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Ask about general uses, side effects, or instructions. DoseMate checks official openFDA labels when available.',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ],
                             ),
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final prompt in const [
+                          'What are common side effects?',
+                          'Should I take this with food?',
+                          'What should I do if I miss a dose?',
+                        ]) ...[
+                          Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.chat_bubble_outline,
+                                color: theme.colorScheme.primary,
+                              ),
+                              title: Text(prompt),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                              ),
+                              onTap: chat.isSending
+                                  ? null
+                                  : () {
+                                      _controller.text = prompt;
+                                      _send();
+                                    },
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
+                      ],
                       for (final msg in chat.messages) ...[
                         _ChatBubble(
                           message: msg,

@@ -51,3 +51,6 @@ app.*.map.json
 env.json
 env.*.json
 !env.example.json
+
+# Supabase CLI temp state
+supabase/.temp/
