@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/ai/ai_assistant_screen.dart';
+import '../../features/ai/prescription_scan_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/reset_password_screen.dart';
@@ -18,6 +20,7 @@ import '../../features/profile/profile_screen.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/stock/stock_alerts_screen.dart';
+import '../../models/scan_result.dart';
 import '../../providers/auth_provider.dart';
 import '../config/env.dart';
 import '../widgets/missing_config_screen.dart';
@@ -37,6 +40,8 @@ abstract final class AppRoutes {
   static const String prescriptions = '/prescriptions';
   static const String uploadPrescription = '/prescriptions/upload';
   static const String stockAlerts = '/stock';
+  static const String aiAssistant = '/ai';
+  static const String scanPrescription = '/ai/scan-prescription';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
   static const String notificationHelp = '/profile/notifications';
@@ -157,10 +162,11 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
         path: AppRoutes.addMedicine,
         builder: (context, state) {
           final extra = state.extra;
-          if (extra is Map<String, String?>) {
+          if (extra is Map) {
             return MedicineFormScreen(
-              prescriptionId: extra['prescriptionId'],
-              prescriptionImageUrl: extra['prescriptionImageUrl'],
+              prescriptionId: extra['prescriptionId'] as String?,
+              prescriptionImageUrl: extra['prescriptionImageUrl'] as String?,
+              prefill: extra['prefill'] as ScannedMedicineItem?,
             );
           }
           return const MedicineFormScreen();
@@ -193,6 +199,14 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
       GoRoute(
         path: AppRoutes.stockAlerts,
         builder: (context, state) => const StockAlertsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.aiAssistant,
+        builder: (context, state) => const AiAssistantScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.scanPrescription,
+        builder: (context, state) => const PrescriptionScanScreen(),
       ),
       GoRoute(
         path: AppRoutes.editProfile,

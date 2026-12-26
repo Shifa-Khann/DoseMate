@@ -63,6 +63,11 @@ class HomeScreen extends StatelessWidget {
         title: const Text('DoseMate'),
         actions: [
           IconButton(
+            tooltip: 'AI Assistant',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => context.push(AppRoutes.aiAssistant),
+          ),
+          IconButton(
             tooltip: 'Notification help',
             icon: const Icon(Icons.notifications_outlined),
             onPressed: () => context.push(AppRoutes.notificationHelp),

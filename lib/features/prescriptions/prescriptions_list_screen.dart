@@ -22,7 +22,16 @@ class PrescriptionsListScreen extends StatelessWidget {
     final items = provider.prescriptions;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Prescriptions')),
+      appBar: AppBar(
+        title: const Text('Prescriptions'),
+        actions: [
+          IconButton(
+            tooltip: 'Scan prescription with AI',
+            icon: const Icon(Icons.document_scanner_outlined),
+            onPressed: () => context.push(AppRoutes.scanPrescription),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push(AppRoutes.uploadPrescription),
         icon: const Icon(Icons.add_a_photo_outlined),

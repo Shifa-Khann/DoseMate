@@ -1,0 +1,12 @@
+# Supabase Edge Functions configuration.
+# verify_jwt = false is required for newer Supabase publishable keys;
+# each function validates the user's bearer token via auth.getUser(token).
+
+[functions.ai-assistant]
+verify_jwt = false
+
+[functions.scan-prescription]
+verify_jwt = false
+
+[functions.weekly-summary]
+verify_jwt = false

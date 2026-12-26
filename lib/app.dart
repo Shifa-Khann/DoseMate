@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'core/config/env.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'providers/ai_provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/chat_provider.dart';
 import 'providers/history_provider.dart';
 import 'providers/medicine_provider.dart';
 import 'providers/prescription_provider.dart';
@@ -18,6 +20,7 @@ import 'services/dose_sync_service.dart';
 import 'services/notification_background.dart';
 import 'services/notification_payload.dart';
 import 'services/notification_service.dart';
+import 'services/storage_service.dart';
 
 /// Root widget configuring Material 3 themes, providers, lifecycle, and router.
 class DoseMateApp extends StatefulWidget {
@@ -32,6 +35,9 @@ class DoseMateApp extends StatefulWidget {
     this.prescriptionProvider,
     this.stockProvider,
     this.historyProvider,
+    this.aiProvider,
+    this.chatProvider,
+    this.storageService,
     this.syncService,
     this.notificationService,
     this.initialNotificationPayload,
@@ -46,6 +52,9 @@ class DoseMateApp extends StatefulWidget {
   final PrescriptionProvider? prescriptionProvider;
   final StockProvider? stockProvider;
   final HistoryProvider? historyProvider;
+  final AiProvider? aiProvider;
+  final ChatProvider? chatProvider;
+  final StorageService? storageService;
   final DoseSyncService? syncService;
   final NotificationService? notificationService;
   final String? initialNotificationPayload;
@@ -138,11 +147,14 @@ class DoseMateAppState extends State<DoseMateApp> with WidgetsBindingObserver {
       widget.medicineProvider?.clear();
       widget.prescriptionProvider?.clear();
       widget.historyProvider?.clear();
+      widget.aiProvider?.clear();
+      widget.chatProvider?.clear();
       widget.todayProvider?.clearOnLogout();
     } else {
       widget.profileProvider?.loadProfile();
       widget.medicineProvider?.loadAll();
       widget.prescriptionProvider?.loadAll();
+      widget.aiProvider?.loadConsent();
       widget.todayProvider?.loadForUser(currentUserId);
     }
   }
@@ -193,6 +205,14 @@ class DoseMateAppState extends State<DoseMateApp> with WidgetsBindingObserver {
           ChangeNotifierProvider<HistoryProvider>.value(
             value: widget.historyProvider!,
           ),
+        if (widget.aiProvider != null)
+          ChangeNotifierProvider<AiProvider>.value(value: widget.aiProvider!),
+        if (widget.chatProvider != null)
+          ChangeNotifierProvider<ChatProvider>.value(
+            value: widget.chatProvider!,
+          ),
+        if (widget.storageService != null)
+          Provider<StorageService>.value(value: widget.storageService!),
         if (widget.settingsProvider != null)
           ChangeNotifierProvider<SettingsProvider>.value(
             value: widget.settingsProvider!,

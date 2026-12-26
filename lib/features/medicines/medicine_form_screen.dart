@@ -13,6 +13,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/signed_image.dart';
 import '../../models/medicine.dart';
 import '../../models/reminder.dart';
+import '../../models/scan_result.dart';
 import '../../providers/medicine_provider.dart';
 import '../../providers/today_provider.dart';
 import '../../repositories/medicine_repository.dart';
@@ -27,11 +28,13 @@ class MedicineFormScreen extends StatefulWidget {
     this.medicineId,
     this.prescriptionId,
     this.prescriptionImageUrl,
+    this.prefill,
   });
 
   final String? medicineId;
   final String? prescriptionId;
   final String? prescriptionImageUrl;
+  final ScannedMedicineItem? prefill;
 
   bool get isEditing => medicineId != null;
 
@@ -93,6 +96,16 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
           _minStockController.text = _formatNum(stock.minQuantity);
           _expiryDate = stock.expiryDate;
         }
+      }
+    } else if (widget.prefill != null) {
+      final p = widget.prefill!;
+      _nameController.text = p.name ?? '';
+      _dosageController.text = p.dosage ?? '';
+      _instructionsController.text = p.instructions ?? '';
+      if (p.type != null) _type = p.type!;
+      if (p.durationDays != null && p.durationDays! > 0) {
+        _isOngoing = false;
+        _endDate = AppDateUtils.addDays(_startDate, p.durationDays! - 1);
       }
     }
   }

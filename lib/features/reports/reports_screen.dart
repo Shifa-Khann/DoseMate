@@ -10,6 +10,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../models/adherence_summary.dart';
 import '../../models/dose_occurrence.dart';
 import '../../providers/history_provider.dart';
+import '../ai/weekly_summary_sheet.dart';
 import 'widgets/adherence_charts.dart';
 
 enum _ReportPeriod { week, month }
@@ -69,7 +70,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
+      appBar: AppBar(
+        title: const Text('Reports'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => showWeeklySummarySheet(context),
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: const Text('AI Summary'),
+          ),
+        ],
+      ),
       body: Builder(
         builder: (context) {
           if (history.isLoading && occurrences.isEmpty) {
