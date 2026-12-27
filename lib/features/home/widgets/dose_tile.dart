@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/date_utils.dart';
+import '../../../core/widgets/app_components.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../models/dose_occurrence.dart';
 
-/// Timeline-style dose card on Home with Taken, Skip, and Undo actions.
+/// Medicine card rendered inside a grouped time slot on the Today timeline.
 class DoseTile extends StatelessWidget {
   const DoseTile({
     super.key,
@@ -33,70 +33,34 @@ class DoseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = theme.extension<AppStatusColors>() ?? AppStatusColors.light;
     final med = occurrence.medicine;
-    final timeStr = AppDateUtils.formatDisplayTime(occurrence.scheduledAt);
-    final timeParts = timeStr.split(' ');
+    final isTaken = occurrence.status == DoseStatus.taken;
 
-    return AnimatedContainer(
+    return AnimatedOpacity(
       duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        border: Border.all(
-          color: highlighted
-              ? theme.colorScheme.primary
-              : theme.colorScheme.outlineVariant,
-          width: highlighted ? 2.5 : 1,
-        ),
-        color: occurrence.isConfirmed
-            ? theme.colorScheme.surfaceContainerLowest
-            : theme.colorScheme.surfaceContainerLow,
-      ),
-      child: Padding(
+      opacity: isTaken ? 0.68 : 1.0,
+      child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.md),
+        borderColor: highlighted ? scheme.primary : null,
+        color: occurrence.isConfirmed
+            ? scheme.surfaceContainerLow
+            : scheme.surfaceContainerLow,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                SizedBox(
-                  width: 64,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        timeParts.first,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (timeParts.length > 1)
-                        Text(
-                          timeParts.last,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontSize: 13,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
                 Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer.withValues(
-                      alpha: 0.65,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
+                    color: scheme.primaryContainer,
+                    shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    med.type.icon,
-                    color: theme.colorScheme.onPrimaryContainer,
-                    size: 24,
-                  ),
+                  child: Icon(med.type.icon, color: scheme.primary, size: 22),
                 ),
                 const SizedBox(width: AppSpacing.sm + 4),
                 Expanded(
@@ -108,12 +72,22 @@ class DoseTile extends StatelessWidget {
                       Text(
                         '${med.dosage} • ${med.type.label}',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          fontSize: 14,
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (isTaken)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.xs),
+                    child: Icon(
+                      Icons.check_circle,
+                      color: colors.success,
+                      size: 22,
+                    ),
+                  ),
                 StatusChip(kind: _statusKind),
               ],
             ),
@@ -123,11 +97,11 @@ class DoseTile extends StatelessWidget {
                 'Saved offline — will sync when connected',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 13,
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm + 4),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: occurrence.isConfirmed
@@ -136,7 +110,7 @@ class DoseTile extends StatelessWidget {
                       alignment: Alignment.centerRight,
                       child: OutlinedButton.icon(
                         onPressed: onUndo,
-                        icon: const Icon(Icons.undo),
+                        icon: const Icon(Icons.undo, size: 18),
                         label: const Text('Undo'),
                       ),
                     )
@@ -146,7 +120,7 @@ class DoseTile extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             onPressed: onTaken,
-                            icon: const Icon(Icons.check),
+                            icon: const Icon(Icons.check, size: 18),
                             label: const Text('Taken'),
                           ),
                         ),
@@ -154,7 +128,7 @@ class DoseTile extends StatelessWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: onSkip,
-                            icon: const Icon(Icons.close),
+                            icon: const Icon(Icons.close, size: 18),
                             label: const Text('Skip'),
                           ),
                         ),

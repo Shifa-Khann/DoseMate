@@ -8,15 +8,16 @@ import 'package:provider/provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ai_disclaimer.dart';
+import '../../core/widgets/app_components.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../models/medicine.dart';
 import '../../models/scan_result.dart';
 import '../../providers/ai_provider.dart';
+import '../../providers/prescription_provider.dart';
 import '../../services/storage_service.dart';
 import 'ai_consent_screen.dart';
 
-/// Editable review item for one scanned medicine.
 class _ReviewEntry {
   _ReviewEntry(ScannedMedicineItem item)
     : selected = false,
@@ -48,8 +49,8 @@ class _ReviewEntry {
   }
 }
 
-/// Scans a prescription image and requires user review + confirmation before
-/// opening the Add Medicine form.
+/// Prescription scanner with Gallery / Camera / Past RX tiles, clarity tip,
+/// expandable guide, Continue button, and editable medicine review.
 class PrescriptionScanScreen extends StatefulWidget {
   const PrescriptionScanScreen({super.key});
 
@@ -69,7 +70,7 @@ class _PrescriptionScanScreenState extends State<PrescriptionScanScreen> {
     super.dispose();
   }
 
-  Future<void> _pickAndScan(ImageSource source) async {
+  Future<void> _pickImage(ImageSource source) async {
     final storage = context.read<StorageService>();
     final bytes = await storage.pickAndCompressImage(
       source: source,
@@ -84,11 +85,27 @@ class _PrescriptionScanScreenState extends State<PrescriptionScanScreen> {
       }
       _entries.clear();
     });
+  }
+
+  Future<void> _scanCurrentImage() async {
+    final bytes = _imageBytes;
+    if (bytes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please choose a prescription photo first.'),
+        ),
+      );
+      return;
+    }
 
     final result = await context.read<AiProvider>().scanPrescription(bytes);
     if (!mounted || result == null) return;
 
     setState(() {
+      for (final e in _entries) {
+        e.dispose();
+      }
+      _entries.clear();
       for (final item in result.items) {
         _entries.add(_ReviewEntry(item));
       }
@@ -141,104 +158,215 @@ class _PrescriptionScanScreenState extends State<PrescriptionScanScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final colors = theme.extension<AppStatusColors>() ?? AppStatusColors.light;
     final ai = context.watch<AiProvider>();
+    final pastCount = context
+        .watch<PrescriptionProvider>()
+        .prescriptions
+        .length;
 
     if (!ai.hasConsented) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Scan prescription')),
+        appBar: AppBar(title: const Text('Upload Prescription')),
         body: AiConsentView(onAccept: ai.acceptConsent),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Scan prescription')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+      appBar: AppBar(title: const Text('Upload Prescription')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Text(
+              'Please upload image of valid prescription from your doctor.',
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(
+                  child: _SourceTile(
+                    icon: Icons.photo_library_outlined,
+                    label: 'Gallery',
+                    color: scheme.primary,
+                    onTap: ai.isBusy
+                        ? null
+                        : () => _pickImage(ImageSource.gallery),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _SourceTile(
+                    icon: Icons.camera_alt_outlined,
+                    label: 'Camera',
+                    color: colors.warning,
+                    onTap: ai.isBusy
+                        ? null
+                        : () => _pickImage(ImageSource.camera),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _SourceTile(
+                    icon: Icons.description_outlined,
+                    label: 'Past RX ($pastCount)',
+                    color: colors.info,
+                    onTap: () => context.push(AppRoutes.prescriptions),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Note: Always upload a clear photo of your prescription for better results.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontSize: 14,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: const ExpansionTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('Prescription Guide'),
+                childrenPadding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
                 children: [
                   Text(
-                    'Take a clear photo of a prescription to read medicines for your review.',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: ai.isBusy
-                            ? null
-                            : () => _pickAndScan(ImageSource.camera),
-                        icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Camera'),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: ai.isBusy
-                            ? null
-                            : () => _pickAndScan(ImageSource.gallery),
-                        icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Gallery'),
-                      ),
-                    ],
+                    '• Place the paper flat in bright, even light.\n'
+                    '• Include the medicine names, strengths, and doctor\'s signature.\n'
+                    '• Unreadable fields will remain empty for you to verify.',
                   ),
                 ],
               ),
             ),
-          ),
-          if (_imageBytes != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                height: 200,
-                child: InteractiveViewer(
-                  minScale: 1,
-                  maxScale: 4,
-                  child: Image.memory(_imageBytes!, fit: BoxFit.contain),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: const ExpansionTile(
+                leading: Icon(Icons.help_outline),
+                title: Text('Why upload a prescription'),
+                childrenPadding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                children: [
+                  Text(
+                    'DoseMate pre-fills medicine names, dosages, and instructions for your review so you spend less time typing.',
+                  ),
+                ],
+              ),
+            ),
+            if (_imageBytes != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppCard(
+                padding: const EdgeInsets.all(AppSpacing.xs),
+                child: SizedBox(
+                  height: 200,
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 4,
+                    child: Image.memory(_imageBytes!, fit: BoxFit.contain),
+                  ),
                 ),
               ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          if (ai.isBusy)
-            const LoadingView(message: 'Reading prescription...')
-          else if (ai.error != null)
-            ErrorView(message: ai.error!.message)
-          else if (_entries.isNotEmpty) ...[
-            Text(
-              'Review extracted medicines',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Check each field against the photo, tick the medicines you want to add, and press Confirm.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            AppPrimaryButton(
+              label: 'Continue',
+              isBusy: ai.isBusy,
+              onPressed: _imageBytes == null ? null : _scanCurrentImage,
             ),
             const SizedBox(height: AppSpacing.md),
-            for (var i = 0; i < _entries.length; i++) ...[
-              _ScannedItemCard(
-                entry: _entries[i],
-                colors: colors,
-                onChanged: () => setState(() {}),
+            if (ai.isBusy)
+              const LoadingView(message: 'Reading prescription...')
+            else if (ai.error != null)
+              ErrorView(message: ai.error!.message)
+            else if (_entries.isNotEmpty) ...[
+              Text(
+                'Review extracted medicines',
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Check each field against the photo, tick the medicines you want to add, and press Confirm.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
+              for (var i = 0; i < _entries.length; i++) ...[
+                _ScannedItemCard(
+                  entry: _entries[i],
+                  colors: colors,
+                  onChanged: () => setState(() {}),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              AppPrimaryButton(
+                label: 'Confirm selected',
+                icon: Icons.check,
+                onPressed: _confirmAndAdd,
+              ),
             ],
-            FilledButton.icon(
-              onPressed: _confirmAndAdd,
-              icon: const Icon(Icons.check),
-              label: const Text('Confirm selected'),
-            ),
+            const SizedBox(height: AppSpacing.md),
+            const AiDisclaimer(),
           ],
-          const SizedBox(height: AppSpacing.md),
-          const AiDisclaimer(),
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceTile extends StatelessWidget {
+  const _SourceTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.md,
+        horizontal: AppSpacing.sm,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: color, size: 28),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -260,101 +388,90 @@ class _ScannedItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasUnclear = entry.unclearFields.isNotEmpty;
 
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        side: BorderSide(
-          color: hasUnclear
-              ? colors.warning
-              : Theme.of(context).colorScheme.outlineVariant,
-          width: hasUnclear ? 1.5 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: entry.selected,
-              onChanged: (v) {
-                entry.selected = v ?? false;
-                onChanged();
-              },
-              title: const Text('Include this medicine'),
-            ),
-            if (hasUnclear) ...[
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: colors.warningContainer,
-                  borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: colors.warning),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Unclear fields: ${entry.unclearFields.join(', ')}. Please verify against the photo.',
-                        style: TextStyle(color: colors.warning),
-                      ),
+    return AppCard(
+      borderColor: hasUnclear ? colors.warning : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: entry.selected,
+            onChanged: (v) {
+              entry.selected = v ?? false;
+              onChanged();
+            },
+            title: const Text('Include this medicine'),
+          ),
+          if (hasUnclear) ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: colors.warningContainer,
+                borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: colors.warning),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Unclear fields: ${entry.unclearFields.join(', ')}. Please verify against the photo.',
+                      style: TextStyle(color: colors.warning),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            TextField(
-              controller: entry.nameController,
-              decoration: InputDecoration(
-                labelText: 'Medicine name *',
-                suffixIcon: entry.unclearFields.contains('name')
-                    ? Icon(Icons.warning_amber_rounded, color: colors.warning)
-                    : null,
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: entry.dosageController,
-              decoration: InputDecoration(
-                labelText: 'Dosage *',
-                suffixIcon: entry.unclearFields.contains('dosage')
-                    ? Icon(Icons.warning_amber_rounded, color: colors.warning)
-                    : null,
-              ),
+          ],
+          TextField(
+            controller: entry.nameController,
+            decoration: InputDecoration(
+              labelText: 'Medicine name *',
+              suffixIcon: entry.unclearFields.contains('name')
+                  ? Icon(Icons.warning_amber_rounded, color: colors.warning)
+                  : null,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            DropdownButtonFormField<MedicineType>(
-              initialValue: entry.type,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: MedicineType.values
-                  .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v == null) return;
-                entry.type = v;
-                onChanged();
-              },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: entry.dosageController,
+            decoration: InputDecoration(
+              labelText: 'Dosage *',
+              suffixIcon: entry.unclearFields.contains('dosage')
+                  ? Icon(Icons.warning_amber_rounded, color: colors.warning)
+                  : null,
             ),
-            if (entry.frequencyText != null || entry.timesPerDay != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Schedule note: ${entry.frequencyText ?? '${entry.timesPerDay}x/day'}'
-                '${entry.durationDays != null ? ' • ${entry.durationDays} days' : ''}',
-              ),
-            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          DropdownButtonFormField<MedicineType>(
+            initialValue: entry.type,
+            decoration: const InputDecoration(labelText: 'Type'),
+            items: MedicineType.values
+                .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
+                .toList(),
+            onChanged: (v) {
+              if (v == null) return;
+              entry.type = v;
+              onChanged();
+            },
+          ),
+          if (entry.frequencyText != null || entry.timesPerDay != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: entry.instructionsController,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Instructions (optional)',
-              ),
+            Text(
+              'Schedule note: ${entry.frequencyText ?? '${entry.timesPerDay}x/day'}'
+              '${entry.durationDays != null ? ' • ${entry.durationDays} days' : ''}',
             ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: entry.instructionsController,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Instructions (optional)',
+            ),
+          ),
+        ],
       ),
     );
   }

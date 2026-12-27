@@ -47,7 +47,7 @@ void main() {
     await tester.pumpWidget(DoseMateApp(env: env, authProvider: authProvider));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to DoseMate'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Log In'), findsOneWidget);
   });
 }

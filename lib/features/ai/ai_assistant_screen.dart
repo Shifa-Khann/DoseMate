@@ -16,8 +16,8 @@ import 'ai_consent_screen.dart';
 import 'voice_sheet.dart';
 import 'weekly_summary_sheet.dart';
 
-/// AI medicine assistant chat with openFDA sources, history, and links to
-/// other AI tools.
+/// Dark-teal AI medicine assistant chat screen with greeting, starter
+/// questions, openFDA sources, and medical disclaimer.
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
 
@@ -65,8 +65,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.extension<AppStatusColors>() ?? AppStatusColors.light;
+    final colors =
+        Theme.of(context).extension<AppStatusColors>() ?? AppStatusColors.dark;
     final ai = context.watch<AiProvider>();
     final chat = context.watch<ChatProvider>();
     final meds = context
@@ -82,172 +82,292 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       );
     }
 
+    const darkBg = Color(0xFF0A1614);
+    const darkCard = Color(0xFF122320);
+    const darkBorder = Color(0xFF213C37);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Assistant')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.md,
-              AppSpacing.xs,
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.document_scanner_outlined, size: 18),
-                  label: const Text('Scan prescription'),
-                  onPressed: () => context.push(AppRoutes.scanPrescription),
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.compare_arrows, size: 18),
-                  label: const Text('Interactions'),
-                  onPressed: () => context.push(AppRoutes.interactions),
-                ),
-                ActionChip(
-                  avatar: const Icon(
-                    Icons.medication_liquid_outlined,
-                    size: 18,
-                  ),
-                  label: const Text('Read package'),
-                  onPressed: () => context.push(AppRoutes.packageScan),
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.mic_outlined, size: 18),
-                  label: const Text('Voice'),
-                  onPressed: () => showVoiceCommandSheet(context),
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.summarize_outlined, size: 18),
-                  label: const Text('Weekly summary'),
-                  onPressed: () => showWeeklySummarySheet(context),
-                ),
-              ],
-            ),
-          ),
-          if (meds.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
+      backgroundColor: darkBg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.md,
               ),
-              child: DropdownButtonFormField<Medicine?>(
-                initialValue: meds.contains(_selectedMedicine)
-                    ? _selectedMedicine
-                    : null,
-                decoration: const InputDecoration(
-                  labelText: 'Medicine context (optional)',
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.primaryDark, darkBg],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
-                items: [
-                  const DropdownMenuItem<Medicine?>(
-                    value: null,
-                    child: Text('General question (no medicine selected)'),
-                  ),
-                  for (final med in meds)
-                    DropdownMenuItem<Medicine?>(
-                      value: med,
-                      child: Text(med.name),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _selectedMedicine = value),
               ),
-            ),
-          Expanded(
-            child: chat.isLoading && chat.messages.isEmpty
-                ? const LoadingView(message: 'Loading conversation...')
-                : ListView(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                children: [
+                  Row(
                     children: [
-                      if (chat.messages.isEmpty) ...[
-                        Card(
-                          color: theme.colorScheme.primaryContainer.withValues(
-                            alpha: 0.45,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Hi, I\'m DoseMate AI',
-                                  style: theme.textTheme.titleLarge,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  'Ask about general uses, side effects, or instructions. DoseMate checks official openFDA labels when available.',
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ),
+                      IconButton(
+                        tooltip: 'Back',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.1),
                         ),
-                        const SizedBox(height: AppSpacing.sm),
-                        for (final prompt in const [
-                          'What are common side effects?',
-                          'Should I take this with food?',
-                          'What should I do if I miss a dose?',
-                        ]) ...[
-                          Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.chat_bubble_outline,
-                                color: theme.colorScheme.primary,
-                              ),
-                              title: Text(prompt),
-                              trailing: const Icon(
-                                Icons.arrow_forward_ios,
-                                size: 16,
-                              ),
-                              onTap: chat.isSending
-                                  ? null
-                                  : () {
-                                      _controller.text = prompt;
-                                      _send();
-                                    },
-                            ),
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        onPressed: () => context.pop(),
+                      ),
+                      const Spacer(),
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_horiz, color: Colors.white),
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'scan':
+                              context.push(AppRoutes.scanPrescription);
+                            case 'interactions':
+                              context.push(AppRoutes.interactions);
+                            case 'package':
+                              context.push(AppRoutes.packageScan);
+                            case 'voice':
+                              showVoiceCommandSheet(context);
+                            case 'summary':
+                              showWeeklySummarySheet(context);
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'scan',
+                            child: Text('Scan prescription'),
                           ),
-                          const SizedBox(height: AppSpacing.xs),
+                          PopupMenuItem(
+                            value: 'interactions',
+                            child: Text('Check interactions'),
+                          ),
+                          PopupMenuItem(
+                            value: 'package',
+                            child: Text('Read package'),
+                          ),
+                          PopupMenuItem(
+                            value: 'voice',
+                            child: Text('Voice command'),
+                          ),
+                          PopupMenuItem(
+                            value: 'summary',
+                            child: Text('Weekly AI summary'),
+                          ),
                         ],
-                      ],
-                      for (final msg in chat.messages) ...[
-                        _ChatBubble(
-                          message: msg,
-                          colors: colors,
-                          onOpenSource: _openUrl,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      if (chat.isSending)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.sm,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm + 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: darkCard,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.cardRadius,
+                      ),
+                      border: Border.all(color: darkBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: const Icon(
+                            Icons.auto_awesome,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
-                      if (chat.error != null) ...[
-                        Card(
-                          color: colors.dangerContainer,
-                          child: Padding(
+                        const SizedBox(width: AppSpacing.sm + 4),
+                        const Expanded(
+                          child: Text(
+                            'DoseMate AI',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Text(
+                          'openFDA + Gemini',
+                          style: TextStyle(color: Colors.white60, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (meds.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.xs,
+                ),
+                child: DropdownButtonFormField<Medicine?>(
+                  initialValue: meds.contains(_selectedMedicine)
+                      ? _selectedMedicine
+                      : null,
+                  dropdownColor: darkCard,
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  decoration: InputDecoration(
+                    labelText: 'Medicine context (optional)',
+                    labelStyle: const TextStyle(color: Colors.white70),
+                    filled: true,
+                    fillColor: darkCard,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.controlRadius,
+                      ),
+                      borderSide: const BorderSide(color: darkBorder),
+                    ),
+                  ),
+                  items: [
+                    const DropdownMenuItem<Medicine?>(
+                      value: null,
+                      child: Text('General question (no medicine selected)'),
+                    ),
+                    for (final med in meds)
+                      DropdownMenuItem<Medicine?>(
+                        value: med,
+                        child: Text(med.name),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _selectedMedicine = value),
+                ),
+              ),
+            Expanded(
+              child: chat.isLoading && chat.messages.isEmpty
+                  ? const LoadingView(message: 'Loading conversation...')
+                  : ListView(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      children: [
+                        if (chat.messages.isEmpty) ...[
+                          Container(
                             padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.cardRadius,
+                              ),
+                              border: Border.all(
+                                color: AppColors.primary.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: const Text(
+                              'Hi! I\'m your DoseMate AI assistant for medicine '
+                              'information. I do not replace a doctor or pharmacist.',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                height: 1.45,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          const Text(
+                            'How can I help you today?',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          for (final prompt in const [
+                            (
+                              icon: Icons.medical_information_outlined,
+                              text: 'What are common side effects of this medicine?',
+                            ),
+                            (
+                              icon: Icons.restaurant_outlined,
+                              text: 'Should I take this medicine with food?',
+                            ),
+                            (
+                              icon: Icons.schedule_outlined,
+                              text: 'What does the drug label say if I miss a dose?',
+                            ),
+                          ]) ...[
+                            Container(
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: darkCard,
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.cardRadius,
+                                ),
+                                border: Border.all(color: darkBorder),
+                              ),
+                              child: ListTile(
+                                leading: Icon(
+                                  prompt.icon,
+                                  color: const Color(0xFF5EEAD4),
+                                ),
+                                title: Text(
+                                  prompt.text,
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                                onTap: chat.isSending
+                                    ? null
+                                    : () {
+                                        _controller.text = prompt.text;
+                                        _send();
+                                      },
+                              ),
+                            ),
+                          ],
+                        ],
+                        for (final msg in chat.messages) ...[
+                          _DarkChatBubble(
+                            message: msg,
+                            colors: colors,
+                            darkCard: darkCard,
+                            darkBorder: darkBorder,
+                            onOpenSource: _openUrl,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
+                        if (chat.isSending)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: AppSpacing.sm,
+                            ),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        if (chat.error != null) ...[
+                          Container(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: colors.dangerContainer,
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.cardRadius,
+                              ),
+                            ),
                             child: Text(
                               chat.error!.message,
                               style: TextStyle(color: colors.danger),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
+                          const SizedBox(height: AppSpacing.sm),
+                        ],
+                        const AiDisclaimer(),
                       ],
-                      const AiDisclaimer(),
-                    ],
-                  ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
+                    ),
+            ),
+            Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.xs,
@@ -262,11 +382,26 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       maxLength: 2000,
                       maxLines: 3,
                       minLines: 1,
+                      style: const TextStyle(color: Colors.white),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Ask about a medicine...',
+                        hintStyle: const TextStyle(color: Colors.white54),
                         counterText: '',
+                        filled: true,
+                        fillColor: darkCard,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: darkBorder),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 1.8,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -279,27 +414,30 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({
+class _DarkChatBubble extends StatelessWidget {
+  const _DarkChatBubble({
     required this.message,
     required this.colors,
+    required this.darkCard,
+    required this.darkBorder,
     required this.onOpenSource,
   });
 
   final ChatMessage message;
   final AppStatusColors colors;
+  final Color darkCard;
+  final Color darkBorder;
   final ValueChanged<String> onOpenSource;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -308,63 +446,66 @@ class _ChatBubble extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
             ),
             child: Text(
               message.message,
-              style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+              style: const TextStyle(color: Colors.white),
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Card(
-          color: message.isEmergency ? colors.dangerContainer : null,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (message.isEmergency) ...[
-                  Row(
-                    children: [
-                      Icon(Icons.emergency, color: colors.danger),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        'Emergency guidance',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: colors.danger,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                ],
-                Text(
-                  message.response,
-                  style: TextStyle(
-                    color: message.isEmergency ? colors.danger : null,
-                  ),
-                ),
-                if (message.sources.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      for (final source in message.sources)
-                        ActionChip(
-                          avatar: const Icon(Icons.open_in_new, size: 16),
-                          label: Text('Source: ${source.title}'),
-                          onPressed: source.url.isEmpty
-                              ? null
-                              : () => onOpenSource(source.url),
-                        ),
-                    ],
-                  ),
-                ],
-              ],
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: message.isEmergency ? colors.dangerContainer : darkCard,
+            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+            border: Border.all(
+              color: message.isEmergency ? colors.danger : darkBorder,
             ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (message.isEmergency) ...[
+                Row(
+                  children: [
+                    Icon(Icons.emergency, color: colors.danger),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      'Emergency guidance',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: colors.danger),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              Text(
+                message.response,
+                style: TextStyle(
+                  color: message.isEmergency ? colors.danger : Colors.white,
+                ),
+              ),
+              if (message.sources.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final source in message.sources)
+                      ActionChip(
+                        avatar: const Icon(Icons.open_in_new, size: 16),
+                        label: Text('Source: ${source.title}'),
+                        onPressed: source.url.isEmpty
+                            ? null
+                            : () => onOpenSource(source.url),
+                      ),
+                  ],
+                ),
+              ],
+            ],
           ),
         ),
       ],

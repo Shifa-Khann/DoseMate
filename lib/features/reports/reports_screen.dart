@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/widgets/app_components.dart';
 import '../../core/widgets/empty_view.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/loading_view.dart';
@@ -13,10 +14,10 @@ import '../../providers/history_provider.dart';
 import '../ai/weekly_summary_sheet.dart';
 import 'widgets/adherence_charts.dart';
 
-enum _ReportPeriod { week, month }
+enum _ReportPeriod { week, month, day }
 
-/// Weekly and monthly adherence reports with charts, breakdown, and missed
-/// or skipped dose lists.
+/// Reports screen with Week/Month/Day toggle, Taken/Skipped/Missed bars,
+/// stacked per-medicine bar chart, and upcoming doses with countdown.
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
 
@@ -35,7 +36,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   ({DateTime start, DateTime end}) _range() {
     final today = AppDateUtils.dateOnly(DateTime.now());
-    final days = _period == _ReportPeriod.week ? 6 : 29;
+    final days = switch (_period) {
+      _ReportPeriod.week => 6,
+      _ReportPeriod.month => 29,
+      _ReportPeriod.day => 0,
+    };
     return (start: AppDateUtils.addDays(today, -days), end: today);
   }
 
@@ -48,17 +53,34 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
+  String _countdownLabel(DateTime scheduledAt, DateTime now) {
+    final diff = scheduledAt.difference(now);
+    if (diff.isNegative) return 'Due';
+    final hours = diff.inHours;
+    final mins = diff.inMinutes.remainder(60);
+    if (hours > 0) return '${hours}h ${mins}m';
+    return '${mins}m';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = theme.extension<AppStatusColors>() ?? AppStatusColors.light;
     final history = context.watch<HistoryProvider>();
+    final now = DateTime.now();
     final r = _range();
     final occurrences = history.occurrencesInRange(
       startDate: r.start,
       endDate: r.end,
+      now: now,
     );
     final summary = AdherenceSummary.fromOccurrences(occurrences);
-    final series = history.dailySeries(startDate: r.start, endDate: r.end);
+    final series = history.dailySeries(
+      startDate: r.start,
+      endDate: r.end,
+      now: now,
+    );
     final breakdown = history.medicineBreakdown(occurrences);
     final missedOrSkipped = occurrences
         .where(
@@ -67,6 +89,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         )
         .toList()
         .reversed
+        .toList();
+    final upcomingToday = occurrences
+        .where(
+          (o) => o.status == DoseStatus.upcoming || o.status == DoseStatus.due,
+        )
         .toList();
 
     return Scaffold(
@@ -98,12 +125,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   segments: const [
                     ButtonSegment(
                       value: _ReportPeriod.week,
-                      label: Text('Last 7 days'),
+                      label: Text('Week'),
                     ),
                     ButtonSegment(
                       value: _ReportPeriod.month,
-                      label: Text('Last 30 days'),
+                      label: Text('Month'),
                     ),
+                    ButtonSegment(value: _ReportPeriod.day, label: Text('Day')),
                   ],
                   selected: {_period},
                   onSelectionChanged: (selection) {
@@ -112,62 +140,150 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 72,
-                          height: 72,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              SizedBox(
-                                width: 72,
-                                height: 72,
-                                child: CircularProgressIndicator(
-                                  value: summary.adherenceRatio ?? 0,
-                                  strokeWidth: 7,
-                                  strokeCap: StrokeCap.round,
-                                  backgroundColor:
-                                      theme.colorScheme.surfaceContainerHighest,
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 72,
+                            height: 72,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 72,
+                                  height: 72,
+                                  child: CircularProgressIndicator(
+                                    value: summary.adherenceRatio ?? 0,
+                                    strokeWidth: 7,
+                                    strokeCap: StrokeCap.round,
+                                    backgroundColor:
+                                        scheme.surfaceContainerHighest,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                summary.adherenceLabel,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
+                                Text(
+                                  summary.adherenceLabel,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Overall adherence',
-                                style: theme.textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                '${summary.taken} taken • ${summary.missed} missed • ${summary.skipped} skipped',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Overall adherence',
+                                  style: theme.textTheme.titleLarge,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  '${summary.countable} countable dose(s)',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _ComplianceBar(
+                        label: '${summary.taken} Taken',
+                        color: colors.success,
+                        fraction: summary.countable == 0
+                            ? 0
+                            : summary.taken / summary.countable,
+                      ),
+                      const SizedBox(height: AppSpacing.xs + 2),
+                      _ComplianceBar(
+                        label: '${summary.skipped} Skipped',
+                        color: colors.warning,
+                        fraction: summary.countable == 0
+                            ? 0
+                            : summary.skipped / summary.countable,
+                      ),
+                      const SizedBox(height: AppSpacing.xs + 2),
+                      _ComplianceBar(
+                        label: '${summary.missed} Missed',
+                        color: colors.danger,
+                        fraction: summary.countable == 0
+                            ? 0
+                            : summary.missed / summary.countable,
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
+                if (upcomingToday.isNotEmpty) ...[
+                  Text('Upcoming doses', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: AppSpacing.sm),
+                  for (final occ in upcomingToday.take(5)) ...[
+                    AppCard(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: scheme.primary,
+                                width: 3,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _countdownLabel(occ.scheduledAt, now),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppDateUtils.formatDisplayTime(
+                                    occ.scheduledAt,
+                                  ),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  occ.medicine.name,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                Text(occ.medicine.dosage),
+                              ],
+                            ),
+                          ),
+                          StatusChip(
+                            kind: occ.status == DoseStatus.due
+                                ? StatusKind.due
+                                : StatusKind.upcoming,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (occurrences.isEmpty)
                   const EmptyView(
                     icon: Icons.bar_chart_outlined,
@@ -177,13 +293,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         'per-medicine breakdowns will appear here.',
                   )
                 else ...[
-                  AdherenceCharts(series: series),
+                  AdherenceCharts(series: series, breakdown: breakdown),
                   const SizedBox(height: AppSpacing.lg),
                   Text('By medicine', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.sm),
                   for (final item in breakdown) ...[
-                    Card(
+                    AppCard(
                       child: ListTile(
+                        contentPadding: EdgeInsets.zero,
                         title: Text(item.medicine.name),
                         subtitle: Text(
                           '${item.summary.taken} taken, '
@@ -193,7 +310,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         trailing: Text(
                           item.summary.adherenceLabel,
                           style: theme.textTheme.titleMedium?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: scheme.primary,
                           ),
                         ),
                       ),
@@ -204,18 +321,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   Text('Missed & skipped', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.sm),
                   if (missedOrSkipped.isEmpty)
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(AppSpacing.md),
-                        child: Text(
-                          'No missed or skipped doses in this period.',
-                        ),
-                      ),
+                    const AppCard(
+                      child: Text('No missed or skipped doses in this period.'),
                     )
                   else
                     for (final occ in missedOrSkipped.take(25)) ...[
-                      Card(
+                      AppCard(
                         child: ListTile(
+                          contentPadding: EdgeInsets.zero,
                           title: Text(occ.medicine.name),
                           subtitle: Text(
                             '${AppDateUtils.formatShortDate(occ.scheduledDate)} • '
@@ -236,6 +349,51 @@ class _ReportsScreenState extends State<ReportsScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _ComplianceBar extends StatelessWidget {
+  const _ComplianceBar({
+    required this.label,
+    required this.color,
+    required this.fraction,
+  });
+
+  final String label;
+  final Color color;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Stack(
+            children: [
+              Container(height: 28, color: color.withValues(alpha: 0.16)),
+              FractionallySizedBox(
+                widthFactor: fraction.clamp(0.0, 1.0),
+                child: Container(height: 28, color: color),
+              ),
+              Container(
+                height: 28,
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: fraction > 0.45 ? Colors.white : color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

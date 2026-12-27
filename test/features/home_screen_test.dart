@@ -74,6 +74,7 @@ void main() {
 
     when(() => profile.profile)
         .thenReturn(const Profile(id: 'u1', name: 'Amina'));
+    when(() => profile.signedAvatarUrl).thenReturn(null);
     when(() => today.isLoading).thenReturn(false);
     when(() => today.error).thenReturn(null);
     when(() => today.isOffline).thenReturn(false);
@@ -110,17 +111,17 @@ void main() {
     expect(find.textContaining('Amina'), findsOneWidget);
     expect(find.text('1 of 2 completed'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
-    expect(find.text('Paracetamol'), findsNWidgets(2));
+    expect(find.text('Paracetamol'), findsWidgets);
 
     final takenButton = find.widgetWithText(FilledButton, 'Taken');
-    await tester.ensureVisible(takenButton);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(takenButton);
     await tester.pump();
     verify(() => today.confirmDose(occ2, DoseLogStatus.taken)).called(1);
 
     final undoButton = find.widgetWithText(OutlinedButton, 'Undo');
-    await tester.ensureVisible(undoButton);
+    await tester.drag(find.byType(ListView), const Offset(0, 300));
     await tester.pumpAndSettle();
     await tester.tap(undoButton);
     await tester.pump();

@@ -78,7 +78,8 @@ void main() {
 
     expect(find.text('Overall adherence'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
-    expect(find.text('Last 7 days'), findsOneWidget);
-    expect(find.text('Last 30 days'), findsOneWidget);
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
   });
 }

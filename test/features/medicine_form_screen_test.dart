@@ -38,7 +38,7 @@ void main() {
       ),
     );
 
-    final submitButton = find.widgetWithText(FilledButton, 'Add medicine');
+    final submitButton = find.widgetWithText(FilledButton, 'Save');
     await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pumpAndSettle();

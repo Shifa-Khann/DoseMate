@@ -172,6 +172,26 @@ class ProfileScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       ListTile(
+                        leading: const Icon(Icons.bar_chart_outlined),
+                        title: const Text('Adherence reports'),
+                        subtitle: const Text(
+                          'Weekly & monthly charts and missed doses',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.reports),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.auto_awesome_outlined),
+                        title: const Text('AI Assistant'),
+                        subtitle: const Text(
+                          'Medicine questions, interactions & scanner',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(AppRoutes.aiAssistant),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
                         leading: const Icon(Icons.description_outlined),
                         title: const Text('Prescriptions'),
                         subtitle: const Text(

@@ -9,6 +9,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/validators.dart';
+import '../../core/widgets/app_components.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/signed_image.dart';
 import '../../models/medicine.dart';
@@ -43,6 +44,12 @@ class MedicineFormScreen extends StatefulWidget {
 }
 
 class _MedicineFormScreenState extends State<MedicineFormScreen> {
+  static const _presetSlots = [
+    (time: '08:00', label: 'Morning (8:00 AM)'),
+    (time: '13:00', label: 'Afternoon (1:00 PM)'),
+    (time: '21:00', label: 'Night (9:00 PM)'),
+  ];
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _genericController = TextEditingController();
@@ -54,6 +61,7 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
 
   Medicine? _existing;
   MedicineType _type = MedicineType.tablet;
+  ReminderFrequency _regimen = ReminderFrequency.daily;
   DateTime _startDate = AppDateUtils.dateOnly(DateTime.now());
   DateTime? _endDate;
   bool _isOngoing = true;
@@ -89,6 +97,9 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
         _reminders = activeReminders
             .map(ReminderDraft.fromReminder)
             .toList(growable: false);
+        if (_reminders.isNotEmpty) {
+          _regimen = _reminders.first.frequency;
+        }
         final stock = provider.stockFor(existing.id);
         if (stock != null) {
           _trackStock = true;
@@ -128,6 +139,59 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
 
   void _markDirty() {
     if (!_isDirty) setState(() => _isDirty = true);
+  }
+
+  void _togglePresetTime(String time, bool checked) {
+    final next = [..._reminders];
+    if (checked) {
+      if (!next.any((r) => r.reminderTime == time)) {
+        final template = next.isNotEmpty ? next.first : null;
+        next.add(
+          ReminderDraft(
+            reminderTime: time,
+            frequency: _regimen,
+            daysOfWeek:
+                template?.daysOfWeek ??
+                (_regimen == ReminderFrequency.weekly
+                    ? const [1, 2, 3, 4, 5]
+                    : const []),
+            intervalDays:
+                template?.intervalDays ??
+                (_regimen == ReminderFrequency.interval ? 2 : null),
+            doseQuantity: template?.doseQuantity ?? 1,
+          ),
+        );
+      }
+    } else {
+      next.removeWhere((r) => r.reminderTime == time);
+    }
+    next.sort((a, b) => a.reminderTime.compareTo(b.reminderTime));
+    setState(() {
+      _reminders = next;
+      _isDirty = true;
+    });
+  }
+
+  void _updateRegimen(ReminderFrequency nextFreq) {
+    setState(() {
+      _regimen = nextFreq;
+      _isDirty = true;
+      _reminders = _reminders
+          .map(
+            (r) => r.copyWith(
+              frequency: nextFreq,
+              daysOfWeek:
+                  nextFreq == ReminderFrequency.weekly && r.daysOfWeek.isEmpty
+                  ? const [1, 2, 3, 4, 5]
+                  : r.daysOfWeek,
+              intervalDays: nextFreq == ReminderFrequency.interval
+                  ? (r.intervalDays ?? 2)
+                  : null,
+              clearIntervalDays: nextFreq != ReminderFrequency.interval,
+            ),
+          )
+          .toList(growable: false);
+    });
   }
 
   Future<bool> _confirmDiscardIfDirty() async {
@@ -259,6 +323,7 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final provider = context.watch<MedicineProvider>();
     final existingUrl = provider.signedImageUrlFor(_existing?.imagePath);
 
@@ -274,203 +339,295 @@ class _MedicineFormScreenState extends State<MedicineFormScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.isEditing ? 'Edit medicine' : 'Add medicine'),
+          title: Text(
+            widget.isEditing ? 'Edit Medication' : 'Add New Medication',
+          ),
         ),
-        body: Form(
-          key: _formKey,
-          onChanged: _markDirty,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.prescriptionImageUrl != null &&
-                    widget.prescriptionImageUrl!.isNotEmpty) ...[
-                  Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: ExpansionTile(
-                      initiallyExpanded: true,
-                      leading: const Icon(Icons.description_outlined),
-                      title: const Text('Prescription reference'),
-                      children: [
-                        SizedBox(
-                          height: 200,
-                          width: double.infinity,
-                          child: InteractiveViewer(
-                            minScale: 1,
-                            maxScale: 4,
-                            child: SignedImage(
-                              signedUrl: widget.prescriptionImageUrl,
-                              fit: BoxFit.contain,
-                              fallbackIcon: Icons.description_outlined,
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            onChanged: _markDirty,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.prescriptionImageUrl != null &&
+                          widget.prescriptionImageUrl!.isNotEmpty) ...[
+                        AppCard(
+                          padding: EdgeInsets.zero,
+                          child: ExpansionTile(
+                            initiallyExpanded: true,
+                            leading: const Icon(Icons.description_outlined),
+                            title: const Text('Prescription reference'),
+                            children: [
+                              SizedBox(
+                                height: 200,
+                                width: double.infinity,
+                                child: InteractiveViewer(
+                                  minScale: 1,
+                                  maxScale: 4,
+                                  child: SignedImage(
+                                    signedUrl: widget.prescriptionImageUrl,
+                                    fit: BoxFit.contain,
+                                    fallbackIcon: Icons.description_outlined,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      AppCard(
+                        padding: const EdgeInsets.all(AppSpacing.md + 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _nameController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'Name',
+                                prefixIcon: Icon(Icons.medication_outlined),
+                              ),
+                              validator: Validators.medicineName,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _dosageController,
+                              decoration: const InputDecoration(
+                                labelText: 'Dose (e.g. 500 mg)',
+                                prefixIcon: Icon(Icons.scale_outlined),
+                              ),
+                              validator: (v) => Validators.requiredText(
+                                v,
+                                fieldName: 'the dosage',
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            DropdownButtonFormField<ReminderFrequency>(
+                              initialValue: _regimen,
+                              decoration: const InputDecoration(
+                                labelText: 'Regimen',
+                                prefixIcon: Icon(Icons.calendar_today_outlined),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: ReminderFrequency.daily,
+                                  child: Text('Regularly (Daily)'),
+                                ),
+                                DropdownMenuItem(
+                                  value: ReminderFrequency.weekly,
+                                  child: Text('Specific days'),
+                                ),
+                                DropdownMenuItem(
+                                  value: ReminderFrequency.interval,
+                                  child: Text('Every N days'),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) _updateRegimen(value);
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            Text(
+                              'When do you take this?',
+                              style: theme.textTheme.titleMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            for (final slot in _presetSlots)
+                              CheckboxListTile(
+                                value: _reminders.any(
+                                  (r) => r.reminderTime == slot.time,
+                                ),
+                                onChanged: (checked) => _togglePresetTime(
+                                  slot.time,
+                                  checked ?? false,
+                                ),
+                                title: Text(slot.label),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            const SizedBox(height: AppSpacing.sm),
+                            DropdownButtonFormField<MedicineType>(
+                              initialValue: _type,
+                              decoration: const InputDecoration(
+                                labelText: 'Type',
+                                prefixIcon: Icon(Icons.category_outlined),
+                              ),
+                              items: MedicineType.values
+                                  .map(
+                                    (t) => DropdownMenuItem(
+                                      value: t,
+                                      child: Text(t.label),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (value) {
+                                if (value == null) return;
+                                setState(() {
+                                  _type = value;
+                                  _isDirty = true;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppCard(
+                        padding: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          leading: const Icon(Icons.tune_outlined),
+                          title: const Text(
+                            'More options (dates, custom times, photo & stock)',
+                          ),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            0,
+                            AppSpacing.md,
+                            AppSpacing.md,
+                          ),
+                          children: [
+                            TextFormField(
+                              controller: _genericController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'Generic name (optional)',
+                                helperText: 'Helps find more accurate drug information.',
+                                prefixIcon: Icon(Icons.science_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.event_outlined),
+                              title: const Text('Start date'),
+                              subtitle: Text(
+                                AppDateUtils.formatShortDate(_startDate),
+                              ),
+                              onTap: () => _pickDate(isStart: true),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Ongoing course'),
+                              subtitle: const Text('No end date'),
+                              value: _isOngoing,
+                              onChanged: (value) => setState(() {
+                                _isOngoing = value;
+                                _isDirty = true;
+                                if (value) _endDate = null;
+                              }),
+                            ),
+                            if (!_isOngoing)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(
+                                  Icons.event_available_outlined,
+                                ),
+                                title: const Text('End date'),
+                                subtitle: Text(
+                                  _endDate == null
+                                      ? 'Tap to choose'
+                                      : AppDateUtils.formatShortDate(_endDate!),
+                                ),
+                                onTap: () => _pickDate(isStart: false),
+                              ),
+                            const SizedBox(height: AppSpacing.md),
+                            ScheduleEditorWidget(
+                              drafts: _reminders,
+                              medicineType: _type,
+                              instructions: _instructionsController.text,
+                              onChanged: (next) => setState(() {
+                                _reminders = next;
+                                _isDirty = true;
+                              }),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _instructionsController,
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'Instructions (optional)',
+                                hintText: 'e.g. Take after food',
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _doctorController,
+                              textCapitalization: TextCapitalization.words,
+                              decoration: const InputDecoration(
+                                labelText: 'Doctor name (optional)',
+                                prefixIcon: Icon(
+                                  Icons.medical_information_outlined,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            MedicinePhotoSection(
+                              newImageBytes: _newImageBytes,
+                              existingSignedUrl: existingUrl,
+                              removedExisting: _removeExistingImage,
+                              isSaving: provider.isSaving,
+                              onPick: _pickImage,
+                              onRemove: () => setState(() {
+                                _newImageBytes = null;
+                                _removeExistingImage = true;
+                                _isDirty = true;
+                              }),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            MedicineStockSection(
+                              medicineType: _type,
+                              trackStock: _trackStock,
+                              stockQtyController: _stockQtyController,
+                              minStockController: _minStockController,
+                              expiryDate: _expiryDate,
+                              onTrackChanged: (value) => setState(() {
+                                _trackStock = value;
+                                _isDirty = true;
+                              }),
+                              onPickExpiry: _pickExpiryDate,
+                              onClearExpiry: () => setState(() {
+                                _expiryDate = null;
+                                _isDirty = true;
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: provider.isSaving
+                                  ? null
+                                  : () => Navigator.of(context).maybePop(),
+                              child: const Text('Cancel'),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                TextFormField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Medicine name *',
-                    prefixIcon: Icon(Icons.medication_outlined),
-                  ),
-                  validator: Validators.medicineName,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _genericController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Generic name (optional)',
-                    helperText:
-                        'Helps find more accurate drug information later.',
-                    prefixIcon: Icon(Icons.science_outlined),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                DropdownButtonFormField<MedicineType>(
-                  initialValue: _type,
-                  decoration: const InputDecoration(
-                    labelText: 'Medicine type',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                  items: MedicineType.values
-                      .map(
-                        (t) => DropdownMenuItem(value: t, child: Text(t.label)),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _type = value;
-                      _isDirty = true;
-                    });
-                  },
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _dosageController,
-                  decoration: const InputDecoration(
-                    labelText: 'Dosage *',
-                    hintText: 'e.g. 500 mg or 5 ml',
-                    prefixIcon: Icon(Icons.straighten_outlined),
-                  ),
-                  validator: (v) =>
-                      Validators.requiredText(v, fieldName: 'the dosage'),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Card(
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.event_outlined),
-                        title: const Text('Start date'),
-                        subtitle: Text(
-                          AppDateUtils.formatShortDate(_startDate),
-                        ),
-                        onTap: () => _pickDate(isStart: true),
-                      ),
-                      SwitchListTile(
-                        title: const Text('Ongoing course'),
-                        subtitle: const Text('No end date'),
-                        value: _isOngoing,
-                        onChanged: (value) => setState(() {
-                          _isOngoing = value;
-                          _isDirty = true;
-                          if (value) _endDate = null;
-                        }),
-                      ),
-                      if (!_isOngoing)
-                        ListTile(
-                          leading: const Icon(Icons.event_available_outlined),
-                          title: const Text('End date'),
-                          subtitle: Text(
-                            _endDate == null
-                                ? 'Tap to choose'
-                                : AppDateUtils.formatShortDate(_endDate!),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: AppPrimaryButton(
+                              label: 'Save',
+                              isBusy: provider.isSaving,
+                              onPressed: _save,
+                            ),
                           ),
-                          onTap: () => _pickDate(isStart: false),
-                        ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                ScheduleEditorWidget(
-                  drafts: _reminders,
-                  medicineType: _type,
-                  instructions: _instructionsController.text,
-                  onChanged: (next) => setState(() {
-                    _reminders = next;
-                    _isDirty = true;
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _instructionsController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Instructions (optional)',
-                    hintText: 'e.g. Take after food',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _doctorController,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Doctor name (optional)',
-                    prefixIcon: Icon(Icons.medical_information_outlined),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                MedicinePhotoSection(
-                  newImageBytes: _newImageBytes,
-                  existingSignedUrl: existingUrl,
-                  removedExisting: _removeExistingImage,
-                  isSaving: provider.isSaving,
-                  onPick: _pickImage,
-                  onRemove: () => setState(() {
-                    _newImageBytes = null;
-                    _removeExistingImage = true;
-                    _isDirty = true;
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                MedicineStockSection(
-                  medicineType: _type,
-                  trackStock: _trackStock,
-                  stockQtyController: _stockQtyController,
-                  minStockController: _minStockController,
-                  expiryDate: _expiryDate,
-                  onTrackChanged: (value) => setState(() {
-                    _trackStock = value;
-                    _isDirty = true;
-                  }),
-                  onPickExpiry: _pickExpiryDate,
-                  onClearExpiry: () => setState(() {
-                    _expiryDate = null;
-                    _isDirty = true;
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton(
-                  onPressed: provider.isSaving ? null : _save,
-                  child: provider.isSaving
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          widget.isEditing ? 'Save changes' : 'Add medicine',
-                        ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-              ],
+              ),
             ),
           ),
         ),

@@ -40,7 +40,7 @@ void main() {
     addTearDown(provider.dispose);
 
     await tester.pumpWidget(buildSubject(provider));
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Log In'));
     await tester.pump();
 
     expect(find.text('Please enter your email address.'), findsOneWidget);
@@ -72,14 +72,14 @@ void main() {
 
     await tester.pumpWidget(buildSubject(provider));
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Email address'),
+      find.widgetWithText(TextFormField, 'Email*'),
       'user@example.com',
     );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Password'),
       'password123',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Log In'));
     await tester.pumpAndSettle();
 
     expect(find.text('Resend confirmation email'), findsOneWidget);

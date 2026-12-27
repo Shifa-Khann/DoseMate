@@ -131,14 +131,6 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.medicines,
-                builder: (context, state) => const MedicinesListScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
                 path: AppRoutes.calendar,
                 builder: (context, state) => const CalendarScreen(),
               ),
@@ -147,8 +139,8 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.reports,
-                builder: (context, state) => const ReportsScreen(),
+                path: AppRoutes.medicines,
+                builder: (context, state) => const MedicinesListScreen(),
               ),
             ],
           ),
@@ -161,6 +153,10 @@ GoRouter createAppRouter({required AppEnv env, AuthProvider? authProvider}) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.reports,
+        builder: (context, state) => const ReportsScreen(),
       ),
       GoRoute(
         path: AppRoutes.addMedicine,
